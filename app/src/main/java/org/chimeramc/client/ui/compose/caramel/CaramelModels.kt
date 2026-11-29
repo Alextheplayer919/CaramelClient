@@ -311,6 +311,11 @@ class CaramelLauncherState {
     var addAccount by mutableStateOf(false)
     var accountSettings by mutableStateOf(false)
 
+    /** The three account-privacy switches, loaded from settings and saved by the host. */
+    var accountShowOnline by mutableStateOf(true)
+    var accountAllowRequests by mutableStateOf(true)
+    var accountShareActivity by mutableStateOf(false)
+
     /** The selected mod row, or null when the detail modal is closed. */
     var selectedMod by mutableStateOf<CaramelModInfo?>(null)
 

@@ -1584,4 +1584,7 @@ CaramelClient を続行するには移行を完了する必要があります。
     <string name="caramel_friend_row_request_sent">フレンド申請を送信しました</string>
     <string name="news_severity_emergency">緊急</string>
     <string name="news_severity_urgent">重要</string>
+    <string name="optifine_ingame_header">ゲーム内（フレームに影響）</string>
+    <string name="optifine_device_header">デバイスとプロセス（ゲーム外）</string>
+    <string name="optifine_summary_ingame_counts">ゲーム内項目 %2$d 件中 %1$d 件が有効です。</string>
 </resources>

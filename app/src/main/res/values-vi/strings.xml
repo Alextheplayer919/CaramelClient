@@ -1617,4 +1617,7 @@ Quá trình chuyển đổi phải hoàn tất trước khi CaramelClient có th
     <string name="caramel_friend_row_request_sent">Đã gửi lời mời kết bạn</string>
     <string name="news_severity_emergency">Khẩn cấp</string>
     <string name="news_severity_urgent">Quan trọng</string>
+    <string name="optifine_ingame_header">Trong game (thay đổi khung hình)</string>
+    <string name="optifine_device_header">Thiết bị và tiến trình (ngoài game)</string>
+    <string name="optifine_summary_ingame_counts">%1$d/%2$d mục trong game đang bật.</string>
 </resources>

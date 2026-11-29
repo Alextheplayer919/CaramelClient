@@ -47,51 +47,55 @@ public final class OptifineSettingsController {
         container.removeAllViews();
         statusViews.clear();
 
-        FeatureSettings settings = FeatureSettings.getInstance();
         LayoutInflater inflater = LayoutInflater.from(context);
-        String lastTier = null;
-        for (String id : OptifineItemIds.ALL) {
-            boolean tier2 = OptifineItemIds.isTier2(id);
-            String tier = tier2 ? "2" : "1";
-            if (!tier.equals(lastTier)) {
-                container.addView(buildTierHeader(inflater, tier2));
-                lastTier = tier;
-            }
-
-            View row = inflater.inflate(R.layout.item_optifine_toggle, container, false);
-            TextView title = row.findViewById(R.id.optifine_item_title);
-            TextView desc = row.findViewById(R.id.optifine_item_desc);
-            TextView status = row.findViewById(R.id.optifine_item_status);
-            SwitchMaterial toggle = row.findViewById(R.id.optifine_item_switch);
-
-            title.setText(OptifineItemIds.titleRes(id));
-            desc.setText(OptifineItemIds.descriptionRes(id));
-            statusViews.put(id, status);
-
-            boolean enabled = settings.isOptifineItemEnabled(id);
-            toggle.setChecked(enabled);
-            toggle.setOnCheckedChangeListener((button, checked) -> {
-                FeatureSettings.getInstance().setOptifineItemEnabled(id, checked);
-                if (checked) {
-                    // Re-enabling by hand is the user overriding the crash guard, so its counter is
-                    // cleared; otherwise the item would be one failure from being disabled again.
-                    FeatureSettings.getInstance().setOptifineCrashCount(id, 0);
-                }
-                // Re-push so the change applies to a session already running where possible.
-                OptifineModeManager.apply(context);
-                refreshStatus();
-            });
-
-            container.addView(row);
-        }
+        // In-game items first: they are the only ones that change what the engine spends per
+        // frame. The process/device items follow, under a header that says they act outside the
+        // game, so the mode cannot read as "these four toggles are the optimization".
+        addGroup(inflater, OptifineItemIds.IN_GAME, R.string.optifine_ingame_header, false);
+        addGroup(inflater, OptifineItemIds.DEVICE, R.string.optifine_device_header, true);
         refreshStatus();
     }
 
-    private View buildTierHeader(LayoutInflater inflater, boolean tier2) {
+    private void addGroup(LayoutInflater inflater, List<String> ids, int headerRes, boolean spacer) {
+        container.addView(buildGroupHeader(inflater, headerRes, spacer));
+        for (String id : ids) {
+            container.addView(buildRow(inflater, id));
+        }
+    }
+
+    private View buildRow(LayoutInflater inflater, String id) {
+        FeatureSettings settings = FeatureSettings.getInstance();
+        View row = inflater.inflate(R.layout.item_optifine_toggle, container, false);
+        TextView title = row.findViewById(R.id.optifine_item_title);
+        TextView desc = row.findViewById(R.id.optifine_item_desc);
+        TextView status = row.findViewById(R.id.optifine_item_status);
+        SwitchMaterial toggle = row.findViewById(R.id.optifine_item_switch);
+
+        title.setText(OptifineItemIds.titleRes(id));
+        desc.setText(OptifineItemIds.descriptionRes(id));
+        statusViews.put(id, status);
+
+        boolean enabled = settings.isOptifineItemEnabled(id);
+        toggle.setChecked(enabled);
+        toggle.setOnCheckedChangeListener((button, checked) -> {
+            FeatureSettings.getInstance().setOptifineItemEnabled(id, checked);
+            if (checked) {
+                // Re-enabling by hand is the user overriding the crash guard, so its counter is
+                // cleared; otherwise the item would be one failure from being disabled again.
+                FeatureSettings.getInstance().setOptifineCrashCount(id, 0);
+            }
+            // Re-push so the change applies to a session already running where possible.
+            OptifineModeManager.apply(context);
+            refreshStatus();
+        });
+        return row;
+    }
+
+    private View buildGroupHeader(LayoutInflater inflater, int textRes, boolean spacer) {
         TextView header = new TextView(context);
-        header.setText(tier2 ? R.string.optifine_tier2_header : R.string.optifine_tier1_header);
+        header.setText(textRes);
         header.setTextSize(12f);
-        header.setPadding(0, tier2 ? 16 : 4, 0, 2);
+        header.setPadding(0, spacer ? 16 : 4, 0, 2);
         header.setTextColor(context.getResources().getColor(R.color.text_secondary));
         return header;
     }
@@ -110,7 +114,7 @@ public final class OptifineSettingsController {
             byId.put(state.id, state);
         }
 
-        int active = 0;
+        int inGameActive = 0;
         for (String id : OptifineItemIds.ALL) {
             TextView view = statusViews.get(id);
             if (view == null) {
@@ -118,8 +122,8 @@ public final class OptifineSettingsController {
             }
             OptifineModeManager.ItemState state = byId.get(id);
             int status = state == null ? OptifineStatus.NOT_ATTEMPTED : state.status;
-            if (OptifineStatus.isActive(status)) {
-                active++;
+            if (OptifineStatus.isActive(status) && OptifineItemIds.isInGame(id)) {
+                inGameActive++;
             }
             String label = context.getString(OptifineStatus.labelRes(status));
             String detail = state == null ? "" : state.detail;
@@ -145,8 +149,8 @@ public final class OptifineSettingsController {
         } else if (states.isEmpty()) {
             summary.setText(R.string.optifine_summary_unavailable);
         } else {
-            String counts = context.getString(R.string.optifine_summary_counts, active,
-                    OptifineItemIds.ALL.size());
+            String counts = context.getString(R.string.optifine_summary_ingame_counts, inGameActive,
+                    OptifineItemIds.IN_GAME.size());
             summary.setText(counts + " " + context.getString(R.string.optifine_summary_applies_next_launch));
         }
     }

@@ -1016,6 +1016,13 @@ public class MainActivity extends GameActivity implements View.OnKeyListener, Fi
         if (hasFocus && mCursorLocked) {
             lockCursor();
         }
+        if (hasFocus) {
+            // Re-assert immersive mode on every focus gain. The startup post is consumed once, so a
+            // dialog, permission prompt or the Xbox sign-in overlay that took focus used to leave
+            // the window on a stale inset, which can push or clip the top of the game UI.
+            fullscreenHandler.removeCallbacks(fullscreenRunnable);
+            fullscreenHandler.post(fullscreenRunnable);
+        }
         super.onWindowFocusChanged(hasFocus);
         platform.onViewFocusChanged(hasFocus);
     }

@@ -1626,4 +1626,7 @@
     <string name="caramel_friend_row_request_sent">Заявка в друзья отправлена</string>
     <string name="news_severity_emergency">Критично</string>
     <string name="news_severity_urgent">Важно</string>
+    <string name="optifine_ingame_header">В игре (влияет на кадр)</string>
+    <string name="optifine_device_header">Устройство и процесс (вне игры)</string>
+    <string name="optifine_summary_ingame_counts">Активно элементов в игре: %1$d из %2$d.</string>
 </resources>

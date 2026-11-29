@@ -1587,4 +1587,7 @@ La migración debe completarse antes de continuar con CaramelClient.</string>
     <string name="caramel_friend_row_request_sent">Solicitud de amistad enviada</string>
     <string name="news_severity_emergency">Emergencia</string>
     <string name="news_severity_urgent">Urgente</string>
+    <string name="optifine_ingame_header">En el juego (cambia el fotograma)</string>
+    <string name="optifine_device_header">Dispositivo y proceso (fuera del juego)</string>
+    <string name="optifine_summary_ingame_counts">%1$d de %2$d elementos del juego activos.</string>
 </resources>

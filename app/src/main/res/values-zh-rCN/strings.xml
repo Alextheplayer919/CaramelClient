@@ -1608,4 +1608,7 @@
     <string name="caramel_friend_row_request_sent">好友请求已发送</string>
     <string name="news_severity_emergency">紧急</string>
     <string name="news_severity_urgent">重要</string>
+    <string name="optifine_ingame_header">游戏内（影响帧）</string>
+    <string name="optifine_device_header">设备与进程（游戏外）</string>
+    <string name="optifine_summary_ingame_counts">游戏内项目 %2$d 项中有 %1$d 项已启用。</string>
 </resources>

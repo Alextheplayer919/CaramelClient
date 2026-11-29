@@ -33,6 +33,27 @@ public final class OptifineItemIds {
             CALLBACK_TRIMMING, OREUI_STRIPPING));
 
     /**
+     * The items that run inside the game: they hook the engine's own draw/tick path, so they are
+     * the only ones that can change what a frame costs.
+     */
+    public static final List<String> IN_GAME = Collections.unmodifiableList(Arrays.asList(
+            ENTITY_CULLING, PARTICLE_CULLING, DYNAMIC_RENDER_DISTANCE,
+            CALLBACK_TRIMMING, OREUI_STRIPPING));
+
+    /**
+     * The items that act on the process and the device around the game - thread priority, core
+     * placement, panel refresh, allocator. They never touch a frame the engine draws, which is why
+     * the Settings screen lists them after the in-game group rather than as the point of the mode.
+     */
+    public static final List<String> DEVICE = Collections.unmodifiableList(Arrays.asList(
+            ALLOCATOR, RENDER_PRIORITY, CPU_AFFINITY, REFRESH_RATE));
+
+    /** True when the item runs inside the game (it hooks engine code). */
+    public static boolean isInGame(String itemId) {
+        return itemId != null && IN_GAME.contains(itemId);
+    }
+
+    /**
      * True for an item that installs a game hook (Tier 2). These default off and carry the
      * "advanced" warning; Tier-1 items only touch the host process and default on.
      */

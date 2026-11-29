@@ -1,0 +1,52 @@
+{
+  "es": {
+    "optifine_ingame_header": "En el juego (cambia el fotograma)",
+    "optifine_device_header": "Dispositivo y proceso (fuera del juego)",
+    "optifine_summary_ingame_counts": "%1$d de %2$d elementos del juego activos."
+  },
+  "fr": {
+    "optifine_ingame_header": "En jeu (modifie l'image)",
+    "optifine_device_header": "Appareil et processus (hors du jeu)",
+    "optifine_summary_ingame_counts": "%1$d élément(s) en jeu actif(s) sur %2$d."
+  },
+  "hi": {
+    "optifine_ingame_header": "गेम में (फ़्रेम बदलता है)",
+    "optifine_device_header": "डिवाइस और प्रोसेस (गेम के बाहर)",
+    "optifine_summary_ingame_counts": "%2$d में से %1$d इन-गेम आइटम सक्रिय।"
+  },
+  "id": {
+    "optifine_ingame_header": "Dalam game (mengubah frame)",
+    "optifine_device_header": "Perangkat & proses (di luar game)",
+    "optifine_summary_ingame_counts": "%1$d dari %2$d item dalam game aktif."
+  },
+  "ja": {
+    "optifine_ingame_header": "ゲーム内（フレームに影響）",
+    "optifine_device_header": "デバイスとプロセス（ゲーム外）",
+    "optifine_summary_ingame_counts": "ゲーム内項目 %2$d 件中 %1$d 件が有効です。"
+  },
+  "pt": {
+    "optifine_ingame_header": "No jogo (altera o quadro)",
+    "optifine_device_header": "Dispositivo e processo (fora do jogo)",
+    "optifine_summary_ingame_counts": "%1$d de %2$d itens no jogo ativos."
+  },
+  "ru": {
+    "optifine_ingame_header": "В игре (влияет на кадр)",
+    "optifine_device_header": "Устройство и процесс (вне игры)",
+    "optifine_summary_ingame_counts": "Активно элементов в игре: %1$d из %2$d."
+  },
+  "tr": {
+    "optifine_ingame_header": "Oyun içi (kareyi değiştirir)",
+    "optifine_device_header": "Cihaz ve süreç (oyun dışı)",
+    "optifine_summary_ingame_counts": "%2$d oyun içi öğeden %1$d tanesi etkin."
+  },
+  "vi": {
+    "optifine_ingame_header": "Trong game (thay đổi khung hình)",
+    "optifine_device_header": "Thiết bị và tiến trình (ngoài game)",
+    "optifine_summary_ingame_counts": "%1$d/%2$d mục trong game đang bật."
+  },
+  "zh-rCN": {
+    "optifine_ingame_header": "游戏内（影响帧）",
+    "optifine_device_header": "设备与进程（游戏外）",
+    "optifine_summary_ingame_counts": "游戏内项目 %2$d 项中有 %1$d 项已启用。"
+  }
+}

@@ -193,34 +193,43 @@ private fun Hero(state: CaramelLauncherState, onLaunch: () -> Unit, onOpenScreen
             // narrow column or a short window: the art is dropped, the launch button takes the width it
             // has, and the action buttons wrap instead of running off the right edge.
             val compact = maxWidth < 560.dp || maxHeight < 240.dp
-            if (!compact) {
-                Image(
-                    painterResource(R.drawable.ic_caramel_logo), null,
-                    Modifier.align(Alignment.CenterStart).padding(start = 24.dp).size(210.dp),
-                )
-            }
-            Column(
+            val logoSize = if (maxWidth < 680.dp) 156.dp else 196.dp
+            Row(
                 Modifier.fillMaxSize().padding(
-                    start = if (compact) 16.dp else 130.dp,
-                    end = 16.dp,
-                    top = 10.dp,
-                    bottom = 10.dp,
+                    horizontal = if (compact) 16.dp else 24.dp,
+                    vertical = 10.dp,
                 ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 14.dp, Alignment.CenterVertically),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 20.dp),
             ) {
-                Text(stringResource(R.string.caramel_ready), style = T.Body)
-                LaunchSplitButton(state, onLaunch, Modifier.fillMaxWidth().widthIn(max = 340.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    GlassButton(stringResource(R.string.caramel_profiles), { state.launchMenu = true }, icon = Icons.Rounded.Folder, height = 32)
-                    GlassButton(stringResource(R.string.caramel_instances), { state.instanceSettings = true }, icon = Icons.Rounded.Tune, height = 32)
-                    GlassButton(stringResource(R.string.caramel_screenshots_title), onOpenScreenshots, icon = Icons.Rounded.PhotoCamera, height = 32)
+                if (!compact) {
+                    // The art and the column are siblings in one Row, so the column starts after the
+                    // logo instead of being padded to a guessed offset that the centred button could
+                    // then overrun (the button used to sit on top of the apple on wide heroes).
+                    Image(
+                        painterResource(R.drawable.ic_caramel_logo),
+                        contentDescription = null,
+                        modifier = Modifier.size(logoSize),
+                    )
                 }
-                val line = state.instanceName.ifEmpty { stringResource(R.string.caramel_no_instance) }
-                Text(line, style = T.Caption)
+                Column(
+                    Modifier.weight(1f).fillMaxHeight(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 14.dp, Alignment.CenterVertically),
+                ) {
+                    Text(stringResource(R.string.caramel_ready), style = T.Body)
+                    LaunchSplitButton(state, onLaunch, Modifier.fillMaxWidth().widthIn(max = 340.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        GlassButton(stringResource(R.string.caramel_profiles), { state.launchMenu = true }, icon = Icons.Rounded.Folder, height = 32)
+                        GlassButton(stringResource(R.string.caramel_instances), { state.instanceSettings = true }, icon = Icons.Rounded.Tune, height = 32)
+                        GlassButton(stringResource(R.string.caramel_screenshots_title), onOpenScreenshots, icon = Icons.Rounded.PhotoCamera, height = 32)
+                    }
+                    val line = state.instanceName.ifEmpty { stringResource(R.string.caramel_no_instance) }
+                    Text(line, style = T.Caption)
+                }
             }
         }
     }
@@ -389,7 +398,10 @@ private fun FriendsCard(state: CaramelLauncherState, modifier: Modifier) {
                     ) { Icon(Icons.Rounded.Group, null, Modifier.size(28.dp), C.Text2) }
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        stringResource(R.string.caramel_friends_sub),
+                        // A load in progress, an expired token or a network error is the reason the
+                        // card is empty, so show that reason instead of the "add your first friend"
+                        // copy, which reads as "this account has no friends".
+                        state.friendsStatus.ifEmpty { stringResource(R.string.caramel_friends_sub) },
                         style = T.Body.copy(fontSize = 12.5.sp_, textAlign = TextAlign.Center),
                         modifier = Modifier.width(200.dp),
                     )

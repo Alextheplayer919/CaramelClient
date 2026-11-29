@@ -82,6 +82,25 @@ public class FeatureSettingsTest {
     }
 
     @Test
+    public void accountPrivacySwitchesPersistAndKeepTheirDefaults() {
+        FeatureSettings original = new FeatureSettings();
+        original.setAccountPrivacy(false, false, true);
+        FeatureSettings restored = SettingsStorage.fromJson(SettingsStorage.toJson(original));
+        assertNotNull(restored);
+        assertFalse(restored.isAccountShowOnline());
+        assertFalse(restored.isAccountAllowRequests());
+        assertTrue(restored.isAccountShareActivity());
+
+        // A file written before these switches existed must load the values the modal used to
+        // start with, not JVM zeros.
+        FeatureSettings legacy = SettingsStorage.fromJson("{\"lowInputDelayEnabled\":true}");
+        assertNotNull(legacy);
+        assertTrue(legacy.isAccountShowOnline());
+        assertTrue(legacy.isAccountAllowRequests());
+        assertFalse(legacy.isAccountShareActivity());
+    }
+
+    @Test
     public void anExtraFieldIsIgnoredNotFatal() {
         String fromNewerBuild = "{\"guestModeEnabled\":true,\"aFieldThisBuildDoesNotKnow\":42}";
         FeatureSettings restored = SettingsStorage.fromJson(fromNewerBuild);

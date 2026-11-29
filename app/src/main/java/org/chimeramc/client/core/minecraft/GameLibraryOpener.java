@@ -19,6 +19,16 @@ public final class GameLibraryOpener {
     private static final String TAG = "GamePackageManager";
     private static final String PAIRIP_LIBRARY = "libpairipcore.so";
 
+    /**
+     * The pairip file already mapped into the process, or null.
+     *
+     * <p>Mapping is a process-wide `dlopen` of a dependency every library in the bundle needs, so
+     * doing it before each {@link System#load} took the linker lock for every library without
+     * changing anything. The path (not a boolean) is remembered so a launch from a different
+     * extracted directory still maps its own copy.
+     */
+    private static String mappedPairIpPath;
+
     private GameLibraryOpener() {
     }
 
@@ -32,12 +42,29 @@ public final class GameLibraryOpener {
     public static void open(File library, File nativeDir, String versionCode) {
         // Every library in the bundle is PairIP-protected, and the bundle is opened in list order,
         // so mapping only when the game library came round was too late: fmod is opened first and
-        // its JNI_OnLoad then returned a version the VM rejects ("Bad JNI version ... : 28"). The
-        // mapping is idempotent, so it simply happens before each open.
+        // its JNI_OnLoad then returned a version the VM rejects ("Bad JNI version ... : 28"). It
+        // must be mapped before the first open; once it is in the global namespace, later opens
+        // find it without another dlopen.
         if (NativeLibraryVersionGate.shouldLoadPairIp(versionCode)) {
-            mapDependency(new File(nativeDir, PAIRIP_LIBRARY));
+            mapDependencyOnce(new File(nativeDir, PAIRIP_LIBRARY));
         }
         System.load(library.getAbsolutePath());
+    }
+
+    private static void mapDependencyOnce(File dependency) {
+        String path;
+        try {
+            path = dependency.getCanonicalPath();
+        } catch (java.io.IOException e) {
+            path = dependency.getAbsolutePath();
+        }
+        synchronized (GameLibraryOpener.class) {
+            if (path.equals(mappedPairIpPath)) {
+                return;
+            }
+            mapDependency(dependency);
+            mappedPairIpPath = path;
+        }
     }
 
     private static void mapDependency(File dependency) {

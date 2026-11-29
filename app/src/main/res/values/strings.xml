@@ -758,9 +758,11 @@ CaramelClient must complete the migration before continuing.</string>
 
     <string name="optifine_mode_title">Game Performance Mode</string>
     <string name="optifine_badge_text" translatable="false">FPS+</string>
-    <string name="optifine_mode_desc">Applies host-level performance changes to the game process through the sweetloader: a faster allocator, a real-time render thread, performance-core pinning and the panel\'s top refresh rate. Every item is listed below with what it actually did, and can be turned off on its own if your device does not like it. It never claims a frame rate.</string>
+    <string name="optifine_mode_desc">Applies performance changes to the game through the sweetloader. The in-game items hook the engine\'s own draw and tick path; the device items (thread priority, core placement, panel refresh) act on the process around it. Every item reports what it actually did, can be turned off on its own, and says so when the build gives it nothing safe to hook. It never claims a frame rate.</string>
     <string name="optifine_tier1_header">Host optimizations (safe)</string>
     <string name="optifine_tier2_header">Game hooks (advanced)</string>
+    <string name="optifine_ingame_header">In-game (changes the frame)</string>
+    <string name="optifine_device_header">Device &amp; process (outside the game)</string>
     <string name="optifine_status_off">Off</string>
     <string name="optifine_status_active">Active</string>
     <string name="optifine_status_skipped">Skipped</string>
@@ -769,10 +771,11 @@ CaramelClient must complete the migration before continuing.</string>
     <string name="optifine_summary_unavailable">The sweetloader is not loaded, so the game-side optimizations cannot be applied. Enable a mod, or check that the sweetloader native library is present.</string>
     <string name="optifine_summary_applies_next_launch">Changes apply on the next game launch.</string>
     <string name="optifine_summary_counts">%1$d of %2$d items active.</string>
+    <string name="optifine_summary_ingame_counts">%1$d of %2$d in-game items active.</string>
     <string name="optifine_advanced_warning">Game hooks are resolved by RTTI name at runtime and fall back to "skipped" when a build does not expose a verified slot. They are off by default because a wrong hook can change how the game renders.</string>
 
     <string name="optifine_item_allocator">Faster memory allocator</string>
-    <string name="optifine_item_allocator_desc">Routes the game process\'s allocations through mimalloc, which is faster under the small-object churn Minecraft generates.</string>
+    <string name="optifine_item_allocator_desc">Not applied: the allocator replacement was removed after it freed pointers that libc had allocated. The row reports it as unavailable instead of claiming a speed-up.</string>
     <string name="optifine_item_render_priority">Real-time render thread</string>
     <string name="optifine_item_render_priority_desc">Puts the render and game threads at real-time priority so a busy background task cannot stall a frame.</string>
     <string name="optifine_item_cpu_affinity">Performance-core pinning</string>
@@ -780,9 +783,9 @@ CaramelClient must complete the migration before continuing.</string>
     <string name="optifine_item_refresh_rate">Top refresh rate</string>
     <string name="optifine_item_refresh_rate_desc">Asks the panel for its highest same-resolution refresh rate, so the game is not capped at the default. Never changes resolution.</string>
     <string name="optifine_item_entity_culling">Entity culling</string>
-    <string name="optifine_item_entity_culling_desc">Skips rendering entities behind the camera. Advanced: installs a game hook and falls back to skipped when the build has no verified slot.</string>
+    <string name="optifine_item_entity_culling_desc">Measures the entity renderer\'s call rate. It does not skip entities yet: this build exposes no verified entity transform to test a cull against, and a guessed one would corrupt rendering.</string>
     <string name="optifine_item_particle_culling">Particle culling</string>
-    <string name="optifine_item_particle_culling_desc">Caps the number of particles drawn per frame. Advanced: installs a game hook and falls back to skipped when the build has no verified slot.</string>
+    <string name="optifine_item_particle_culling_desc">Measures the particle draw rate. It does not drop particles yet: this build exposes no verified particle position to cull by.</string>
     <string name="optifine_item_render_distance">Dynamic render distance</string>
     <string name="optifine_item_render_distance_desc">Steps the render distance down when the frame rate sits low for a sustained period, and back up when it recovers. Advanced: installs a game hook.</string>
     <string name="optifine_item_callback_trimming">Callback trimming</string>

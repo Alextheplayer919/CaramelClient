@@ -63,6 +63,8 @@ object CaramelLauncherHost {
         fun resetFriendSearch()
         /** Re-reads the signed-in account's Xbox Live friends, so a failed first read can be retried. */
         fun refreshFriends()
+        /** Persists the account-privacy switches from the account settings modal. */
+        fun saveAccountPrivacy(showOnline: Boolean, allowRequests: Boolean, shareActivity: Boolean)
         fun renameInstance(name: String)
         fun repairInstance()
         fun deleteInstance()

@@ -51,6 +51,14 @@ class MinecraftActivity : MainActivity(), PojavControlsHost {
         private const val PRELOADER_DOCUMENT_REQUEST = 0x4C50
         /** How long the UI thread waits for the mod unload at normal exit before letting it go. */
         private const val MOD_UNLOAD_JOIN_MS = 3_000L
+        /**
+         * How long an imported document is kept for a mod to read.
+         *
+         * <p>The file cannot be deleted when the import callback returns: the native callback runs
+         * synchronously, but a mod may keep the path and open it later. It is swept on a later
+         * launch instead.
+         */
+        private const val IMPORTED_DOCUMENT_RETENTION_MS = 24L * 60L * 60L * 1000L
     }
 
     private lateinit var gameManager: GamePackageManager
@@ -125,6 +133,7 @@ class MinecraftActivity : MainActivity(), PojavControlsHost {
         trace = LaunchTrace.ensure(intent)
         trace.mark("MinecraftActivity onCreate entered")
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(resolveLaunchBackgroundColor()))
+        cleanupStaleImportedDocuments()
 
         if (savedInstanceState != null) {
             trace.mark("MinecraftActivity finishing restored instance")
@@ -145,7 +154,17 @@ class MinecraftActivity : MainActivity(), PojavControlsHost {
 
         try {
             val preparedRuntime = MinecraftLaunchSession.getPreparedRuntime()
-                ?: MinecraftRuntimePreparer.prepare(applicationContext, intent)
+            if (preparedRuntime == null) {
+                // No prepared session (a direct/restored launch): preparation extracts and dlopens
+                // the game libraries and can take seconds. Running it here blocks the main thread
+                // behind a black window, so hand the launch back to the loading screen, which owns
+                // the progress UI and the off-main executor, and let it start this activity again
+                // once the runtime is ready.
+                trace.error("Prepared runtime missing", "redirecting to MinecraftLoadingActivity")
+                startActivity(Intent(intent).setClass(this, MinecraftLoadingActivity::class.java))
+                finish()
+                return
+            }
             gameManager = preparedRuntime.gameManager
             configureMinecraftFirebase()
             trace.mark("Prepared runtime consumed")
@@ -408,7 +427,7 @@ class MinecraftActivity : MainActivity(), PojavControlsHost {
             return
         }
         val uri = data.data ?: return
-        var temporaryFile: File? = null
+        var importedFile: File? = null
         try {
             var displayName = "selected_file"
             contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
@@ -419,16 +438,29 @@ class MinecraftActivity : MainActivity(), PojavControlsHost {
             }
             val safeName = displayName.replace(Regex("[^A-Za-z0-9._ -]"), "_").take(120).ifBlank { "selected_file" }
             val directory = File(cacheDir, "sweetloader_documents").also { it.mkdirs() }
-            val importedFile = File(directory, "${System.nanoTime()}_$safeName")
-            temporaryFile = importedFile
+            val file = File(directory, "${System.nanoTime()}_$safeName")
+            importedFile = file
             contentResolver.openInputStream(uri)?.use { input ->
-                FileOutputStream(importedFile).use { output -> input.copyTo(output) }
+                FileOutputStream(file).use { output -> input.copyTo(output) }
             } ?: throw IllegalStateException("Unable to read selected document")
-            PreloaderInput.onDocumentResult(true, importedFile.absolutePath, displayName, "")
+            PreloaderInput.onDocumentResult(true, file.absolutePath, displayName, "")
         } catch (throwable: Throwable) {
+            // Only a failed import is discarded here. The successful file must outlive this call:
+            // the native callback runs synchronously, but a mod may keep the path and read it
+            // later, and the old unconditional delete in `finally` removed it first.
+            importedFile?.delete()
             PreloaderInput.onDocumentResult(false, "", "", throwable.message ?: "Unable to import selected document")
-        } finally {
-            temporaryFile?.delete()
+        }
+    }
+
+    /** Removes imported documents an earlier session left in the cache directory. */
+    private fun cleanupStaleImportedDocuments() {
+        val directory = File(cacheDir, "sweetloader_documents")
+        val cutoff = System.currentTimeMillis() - IMPORTED_DOCUMENT_RETENTION_MS
+        directory.listFiles()?.forEach { file ->
+            if (file.isFile && file.lastModified() < cutoff) {
+                file.delete()
+            }
         }
     }
 

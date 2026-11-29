@@ -567,8 +567,12 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
                 override fun onPreDraw(): Boolean {
                     observer.removeOnPreDrawListener(this)
                     gameStartPreDrawListener = null
-                    start.run()
-                    return false
+                    // Return true so this frame is actually drawn: returning false cancelled it,
+                    // so the final status line the callback existed to wait for was never on
+                    // screen before the game window replaced it. The start is posted instead, so
+                    // it runs after the traversal that draws the frame has finished.
+                    mainHandler.post(start)
+                    return true
                 }
             }
             gameStartPreDrawListener = listener

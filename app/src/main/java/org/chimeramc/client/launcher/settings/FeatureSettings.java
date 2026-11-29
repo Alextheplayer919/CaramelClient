@@ -44,6 +44,18 @@ public class FeatureSettings {
     private Boolean crashUploadEnabled = false;
 
     /**
+     * The three account-privacy switches from the account settings modal.
+     *
+     * <p>They are stored here so closing the modal no longer discards them; they are the user's
+     * stated preference, even where a server does not yet read them. Defaults match the modal's
+     * previous starting values (online status and friend requests on, activity sharing off), so an
+     * older settings file loads the same state the modal used to show.
+     */
+    private boolean accountShowOnline = true;
+    private boolean accountAllowRequests = true;
+    private boolean accountShareActivity = false;
+
+    /**
      * The opt-in anonymous usage counter. Off by default: it is a disclosure, so it is
      * the user's decision, and the Settings row shows exactly which fields would be sent before the
      * switch can be turned on. The counter is inert in the shipped source anyway, because this
@@ -208,6 +220,23 @@ public class FeatureSettings {
 
     public boolean isCrashUploadEnabled() { return crashUploadEnabled != null && crashUploadEnabled; }
     public void setCrashUploadEnabled(boolean enabled) { this.crashUploadEnabled = enabled; autoSave(); }
+
+    public boolean isAccountShowOnline() { return accountShowOnline; }
+    public boolean isAccountAllowRequests() { return accountAllowRequests; }
+    public boolean isAccountShareActivity() { return accountShareActivity; }
+
+    /** Stores the three account-privacy switches in one save rather than three. */
+    public void setAccountPrivacy(boolean showOnline, boolean allowRequests, boolean shareActivity) {
+        if (this.accountShowOnline == showOnline
+                && this.accountAllowRequests == allowRequests
+                && this.accountShareActivity == shareActivity) {
+            return;
+        }
+        this.accountShowOnline = showOnline;
+        this.accountAllowRequests = allowRequests;
+        this.accountShareActivity = shareActivity;
+        autoSave();
+    }
 
     public boolean isUsageStatsEnabled() { return usageStatsEnabled != null && usageStatsEnabled; }
     public void setUsageStatsEnabled(boolean enabled) { this.usageStatsEnabled = enabled; autoSave(); }

@@ -1614,4 +1614,7 @@ CaramelClient\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.<
     <string name="caramel_friend_row_request_sent">Arkadaşlık isteği gönderildi</string>
     <string name="news_severity_emergency">Acil</string>
     <string name="news_severity_urgent">Önemli</string>
+    <string name="optifine_ingame_header">Oyun içi (kareyi değiştirir)</string>
+    <string name="optifine_device_header">Cihaz ve süreç (oyun dışı)</string>
+    <string name="optifine_summary_ingame_counts">%2$d oyun içi öğeden %1$d tanesi etkin.</string>
 </resources>

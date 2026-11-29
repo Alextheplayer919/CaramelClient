@@ -80,12 +80,14 @@ fun CaramelCurseForgeScreen(
     onBrowse: (CurseForgeSection, String) -> Unit,
     onDownload: (CaramelCurseForgeItem) -> Unit,
 ) {
-    var query by remember { mutableStateOf(state.curseForgeQuery) }
+    // Keyed on the state value: a reset from the host must reach the field, and a bare remember
+    // kept the first value forever.
+    var query by remember(state.curseForgeQuery) { mutableStateOf(state.curseForgeQuery) }
     // The first visit shows the catalogue instead of an empty page; later visits keep whatever is
     // already on screen so switching tabs does not restart the listing.
     LaunchedEffect(state.curseForgeSection) {
         if (!state.curseForgeSearched && state.curseForgeResults.isEmpty() && !state.curseForgeBusy) {
-            onBrowse(state.curseForgeSection, "")
+            onBrowse(state.curseForgeSection, query.trim())
         }
     }
     CaramelPage(stringResource(R.string.caramel_curseforge_title), stringResource(R.string.caramel_curseforge_sub)) {

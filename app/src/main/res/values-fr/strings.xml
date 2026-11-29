@@ -1587,4 +1587,7 @@ La migration doit être terminée avant de continuer avec CaramelClient.</string
     <string name="caramel_friend_row_request_sent">Demande d\'ami envoyée</string>
     <string name="news_severity_emergency">Urgence</string>
     <string name="news_severity_urgent">Important</string>
+    <string name="optifine_ingame_header">En jeu (modifie l\'image)</string>
+    <string name="optifine_device_header">Appareil et processus (hors du jeu)</string>
+    <string name="optifine_summary_ingame_counts">%1$d élément(s) en jeu actif(s) sur %2$d.</string>
 </resources>

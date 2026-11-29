@@ -1611,4 +1611,7 @@ Migrasi harus selesai sebelum CaramelClient dapat melanjutkan.</string>
     <string name="caramel_friend_row_request_sent">Permintaan pertemanan terkirim</string>
     <string name="news_severity_emergency">Darurat</string>
     <string name="news_severity_urgent">Penting</string>
+    <string name="optifine_ingame_header">Dalam game (mengubah frame)</string>
+    <string name="optifine_device_header">Perangkat &amp; proses (di luar game)</string>
+    <string name="optifine_summary_ingame_counts">%1$d dari %2$d item dalam game aktif.</string>
 </resources>

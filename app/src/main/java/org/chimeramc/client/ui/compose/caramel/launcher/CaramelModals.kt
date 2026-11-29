@@ -454,7 +454,9 @@ fun CaramelFriendsModal(state: CaramelLauncherState, actions: CaramelLauncherHos
                     )
                     val matchBody = stringResource(R.string.caramel_no_friends_match_body)
                     val body = if (noneAtAll) {
-                        stringResource(R.string.caramel_no_friends_body)
+                        // The empty list is often a load in progress or a failed read, not an account
+                        // with no friends; the status line is the only place that reason is written.
+                        state.friendsStatus.ifEmpty { stringResource(R.string.caramel_no_friends_body) }
                     } else {
                         state.friendsStatus.ifEmpty { matchBody }
                     }
@@ -608,9 +610,11 @@ fun CaramelAddAccountModal(state: CaramelLauncherState, actions: CaramelLauncher
 @Composable
 fun CaramelAccountSettingsModal(state: CaramelLauncherState, actions: CaramelLauncherHost.Actions) {
     CaramelModal(state.accountSettings, { state.accountSettings = false }, Modifier.size(720.dp, 680.dp)) {
-        var status by remember { mutableStateOf(true) }
-        var requests by remember { mutableStateOf(true) }
-        var activity by remember { mutableStateOf(false) }
+        // Drafts of the persisted switches: Save writes them through the host, and dismissing the
+        // modal discards the edit rather than leaving the checkboxes out of step with the store.
+        var status by remember { mutableStateOf(state.accountShowOnline) }
+        var requests by remember { mutableStateOf(state.accountAllowRequests) }
+        var activity by remember { mutableStateOf(state.accountShareActivity) }
         Column(Modifier.fillMaxSize()) {
             CaramelModalHeader(
                 stringResource(R.string.caramel_account_settings_title),
@@ -645,7 +649,10 @@ fun CaramelAccountSettingsModal(state: CaramelLauncherState, actions: CaramelLau
             Row(Modifier.fillMaxWidth().padding(24.dp, 18.dp)) {
                 GlassButton(stringResource(R.string.caramel_sign_out), actions::signOut, icon = Icons.Rounded.SwapHoriz, danger = true)
                 Spacer(Modifier.weight(1f))
-                PrimaryButton(stringResource(R.string.save), { state.accountSettings = false }, Modifier.width(148.dp), height = 40)
+                PrimaryButton(stringResource(R.string.save), {
+                    actions.saveAccountPrivacy(status, requests, activity)
+                    state.accountSettings = false
+                }, Modifier.width(148.dp), height = 40)
             }
         }
     }

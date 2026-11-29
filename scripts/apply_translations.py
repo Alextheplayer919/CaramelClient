@@ -66,6 +66,7 @@ BATCHES = [
     ROOT / "scripts/translations_caramel_news_winter.json",
     ROOT / "scripts/translations_caramel_friend_requests.json",
     ROOT / "scripts/translations_news_severity.json",
+    ROOT / "scripts/translations_optifine_ingame.json",
 ]
 
 STRING_RE = re.compile(r'<string name="([^"]+)"([^>]*)>(.*?)</string>', re.S)

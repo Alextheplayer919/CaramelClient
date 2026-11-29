@@ -303,17 +303,32 @@ public class MainActivity extends BaseActivity implements CaramelLauncherHost.Ac
         if (active == null || active.xuid == null || active.xuid.isEmpty()) {
             mutateState(s -> {
                 s.setFriends(new ArrayList<>());
-                s.setFriendsStatus("");
+                // A signed-in snapshot without an xuid is a broken sign-in, not "no friends": say
+                // so rather than leaving the card to fall back to its add-a-friend empty state.
+                s.setFriendsStatus(active == null ? "" : getString(R.string.caramel_friends_unavailable));
             });
             return;
         }
         if (friendsClient == null) friendsClient = new XboxFriendsClient();
         friendsLoading = true;
         mutateState(s -> s.setFriendsStatus(getString(R.string.caramel_friends_loading)));
-        String xuid = active.xuid;
         AppExecutors.run(AppExecutors.Kind.NETWORK, "caramel-friends", () -> {
-            String[] xsts = MsftAuthManager.xboxLiveXsts(active);
+            MsftAccountStore.MsftAccount accountForFetch = active;
+            String[] xsts = MsftAuthManager.xboxLiveXsts(accountForFetch);
             if (xsts == null) {
+                // xboxLiveXsts() already calls getUpToDate(), so a null here means the stored
+                // material could not be renewed (an expired refresh token, or no network). Try
+                // the full stored-account refresh once, which also rewrites the snapshot, before
+                // reporting the account as unavailable.
+                if (MsftAuthManager.refreshStoredAccount(this, accountForFetch)) {
+                    MsftAccountStore.MsftAccount refreshed = activeAccount();
+                    if (refreshed != null && refreshed.xuid != null && !refreshed.xuid.isEmpty()) {
+                        accountForFetch = refreshed;
+                        xsts = MsftAuthManager.xboxLiveXsts(accountForFetch);
+                    }
+                }
+            }
+            if (xsts == null || accountForFetch == null) {
                 runOnUiThread(() -> {
                     friendsLoading = false;
                     // Left "not loaded" on purpose: the token was not ready, so the next resume
@@ -326,7 +341,9 @@ public class MainActivity extends BaseActivity implements CaramelLauncherHost.Ac
                 });
                 return;
             }
-            friendsClient.fetchGraph(xuid, xsts[0], xsts[1], (graph, error) -> runOnUiThread(() -> {
+            final String xuid = accountForFetch.xuid;
+            final String[] tokens = xsts;
+            friendsClient.fetchGraph(xuid, tokens[0], tokens[1], (graph, error) -> runOnUiThread(() -> {
                 List<CaramelFriendInfo> rows = new ArrayList<>();
                 if (graph != null) {
                     // Requests first: a request that is not at the top of the list is a request the
@@ -401,6 +418,10 @@ public class MainActivity extends BaseActivity implements CaramelLauncherHost.Ac
         s.setSignedIn(active != null);
         s.setAccountName(active != null ? displayName(active) : "");
         s.setAccountAvatarUrl(active != null && active.xboxAvatarUrl != null ? active.xboxAvatarUrl : "");
+        FeatureSettings accountSettings = FeatureSettings.getInstance();
+        s.setAccountShowOnline(accountSettings.isAccountShowOnline());
+        s.setAccountAllowRequests(accountSettings.isAccountAllowRequests());
+        s.setAccountShareActivity(accountSettings.isAccountShareActivity());
         // Publish the identity the Caramel-only protocols announce, so a peer who hears us can
         // badge the account by its xuid rather than by a device name.
         CaramelIdentity.set(active != null ? active.xuid : null,
@@ -1246,6 +1267,15 @@ public class MainActivity extends BaseActivity implements CaramelLauncherHost.Ac
         if (friendsLoading) return;
         friendsLoaded = false;
         loadFriends();
+    }
+
+    @Override
+    public void saveAccountPrivacy(boolean showOnline, boolean allowRequests, boolean shareActivity) {
+        FeatureSettings.getInstance().setAccountPrivacy(showOnline, allowRequests, shareActivity);
+        CaramelLauncherState s = launcherState.getValue();
+        s.setAccountShowOnline(showOnline);
+        s.setAccountAllowRequests(allowRequests);
+        s.setAccountShareActivity(shareActivity);
     }
 
     @Override
