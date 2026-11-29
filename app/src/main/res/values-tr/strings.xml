@@ -1617,4 +1617,6 @@ CaramelClient\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.<
     <string name="optifine_ingame_header">Oyun içi (kareyi değiştirir)</string>
     <string name="optifine_device_header">Cihaz ve süreç (oyun dışı)</string>
     <string name="optifine_summary_ingame_counts">%2$d oyun içi öğeden %1$d tanesi etkin.</string>
+    <string name="minecraft_loading_discord_prompt">Aramıza katıldın mı</string>
+    <string name="minecraft_loading_news_banner_desc">En son CaramelClient haberleri</string>
 </resources>

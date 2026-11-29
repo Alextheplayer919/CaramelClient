@@ -63,6 +63,16 @@
     <color name="glass_background_elevated">#4DFFFFFF</color>
     <color name="glass_border">#33FFFFFF</color>
 
+    <!-- Launch screen palette; the greens stay vivid so the leaf and bar glow on the navy. -->
+    <color name="caramel_amber">#F2B45E</color>
+    <color name="caramel_green">#8BE86A</color>
+    <color name="caramel_green_deep">#4CAF50</color>
+    <color name="discord_blurple">#5865F2</color>
+    <color name="discord_violet">#7C4DFF</color>
+    <color name="loading_track">#33FFFFFF</color>
+    <color name="loading_knob_glow">#668BE86A</color>
+    <color name="news_badge_text">#1A1730</color>
+
     <!-- Header gradient stays dark violet to magenta here, so its text stays light. -->
     <color name="on_header_gradient">#FFFFFF</color>
     <color name="on_header_gradient_secondary">#DCD3F5</color>

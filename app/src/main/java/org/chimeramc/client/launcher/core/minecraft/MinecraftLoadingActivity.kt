@@ -2,31 +2,40 @@ package org.chimeramc.client.core.minecraft
 
 import org.chimeramc.client.util.AppLog
 
-
-import android.animation.ValueAnimator
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ImageSpan
 import android.view.View
 import android.view.ViewTreeObserver
+import android.view.animation.DecelerateInterpolator
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.DrawableCompat
 import org.chimeramc.client.R
+import org.chimeramc.client.core.changelog.BundledNews
 import org.chimeramc.client.core.minecraft.LaunchLogBuffer
 import org.chimeramc.client.launcher.core.minecraft.LastLaunchFailure
 import org.chimeramc.client.launcher.core.minecraft.LaunchErrorDiagnosis
+import org.chimeramc.client.launcher.ui.views.LaunchProgressBarView
 import org.chimeramc.client.ui.animation.DynamicAnim
 import org.chimeramc.client.ui.activities.BaseActivity
+import org.chimeramc.client.ui.compose.caramel.CaramelNewsInfo
+import org.chimeramc.client.ui.compose.caramel.CaramelNoticeBus
 import org.chimeramc.client.ui.dialogs.CustomAlertDialog
 import org.chimeramc.client.util.PersonalizationManager
 import org.chimeramc.client.util.TextContrast
@@ -42,6 +51,20 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
 
     private lateinit var binding: org.chimeramc.client.databinding.ActivityMinecraftLoadingBinding
     private lateinit var ring: org.chimeramc.client.launcher.ui.views.LaunchRingView
+    private lateinit var progressBar: LaunchProgressBarView
+    private lateinit var discordText: TextView
+    private lateinit var discordButton: Button
+    private lateinit var newsCard: View
+    private lateinit var newsBanner: ImageView
+    private lateinit var newsBannerAlt: ImageView
+    private lateinit var newsHeadline: TextView
+    private lateinit var newsBadge: TextView
+    private var newsItems: List<CaramelNewsInfo> = emptyList()
+    private var newsIndex = 0
+    private var newsTask: Runnable? = null
+    private var newsFront: ImageView? = null
+    private var newsBack: ImageView? = null
+    private var animationsEnabled = true
     private lateinit var logContainer: android.view.View
     private var launchFailed = false
     private var launchReady = false
@@ -63,8 +86,6 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
     private var lastProgressMs = 0L
     private var watchdogScheduled = false
     private var watchdogDialog: CustomAlertDialog? = null
-    private var progressAnimator: ValueAnimator? = null
-    private var currentProgress = 0
     private var lastLogMessage: String? = null
     private var logRenderScheduled = false
     private var statusRenderTask: Runnable? = null
@@ -100,11 +121,28 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
         // View binding, not findViewById: the hygiene gate holds the per-file findViewById count,
         // and the binding is also type-safe, so a renamed id is a compile error rather than a null.
         ring = binding.minecraftLaunchRing
+        progressBar = binding.minecraftLaunchProgress
+        discordText = binding.minecraftLaunchDiscordText
+        discordButton = binding.minecraftLaunchDiscordButton
+        newsCard = binding.minecraftLaunchNewsCard
+        newsBanner = binding.minecraftLaunchNewsBanner
+        newsBannerAlt = binding.minecraftLaunchNewsBannerAlt
+        newsHeadline = binding.minecraftLaunchNewsHeadline
+        newsBadge = binding.minecraftLaunchNewsBadge
+        animationsEnabled = try {
+            PersonalizationManager(this).isShowAnimations()
+        } catch (ignored: Throwable) {
+            true
+        }
         logContainer = binding.minecraftLaunchLogContainer
-        // The raw log is opt-in; the default launch screen is the logo, the status and the ring.
-        logContainer.visibility =
-                if (org.chimeramc.client.settings.FeatureSettings.getInstance()
-                        .isLaunchLogEnabled()) android.view.View.VISIBLE else android.view.View.GONE
+        // The raw log is opt-in; the default launch screen is the wordmark, the cards and the ring.
+        // The log owns the screen when it is on, so the branded lockup steps aside instead of
+        // showing through the terminal.
+        val launchLogEnabled = org.chimeramc.client.settings.FeatureSettings.getInstance()
+                .isLaunchLogEnabled()
+        logContainer.visibility = if (launchLogEnabled) android.view.View.VISIBLE else android.view.View.GONE
+        binding.minecraftLaunchCenter.visibility =
+                if (launchLogEnabled) android.view.View.GONE else android.view.View.VISIBLE
         statusView = binding.minecraftLaunchStatus
         detailView = binding.minecraftLaunchDetail
         renderChangelogLine(binding.minecraftLaunchChangelog)
@@ -118,6 +156,8 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
         }
 
         applyLaunchTheme()
+        setUpDiscordCard()
+        startNewsCarousel()
 
         MinecraftLaunchSession.clear()
         // Count the launch the moment the launch screen is reached. This is the widest
@@ -373,6 +413,7 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
         if (isFinishing || isDestroyed) return
         val clamped = progress.coerceIn(0, 100)
         if (::ring.isInitialized) ring.setState(launchFailed, launchReady, clamped)
+        if (::progressBar.isInitialized) progressBar.setState(launchFailed, launchReady, clamped)
         // The final update is painted synchronously. Debouncing it meant the game activity took the
         // main thread 100 ms before it could render, so the last text the user ever saw was the
         // previous one ("Loading native mods") while the screen actually froze in the game.
@@ -479,17 +520,120 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
         DynamicAnim.overshootScaleIn(returnButton, 0L)
     }
 
-    private fun animateProgressTo(targetProgress: Int) {
-        if (currentProgress == targetProgress) return
-        progressAnimator?.cancel()
-        progressAnimator = ValueAnimator.ofInt(currentProgress, targetProgress).apply {
-            duration = PROGRESS_ANIMATION_MS
-            addUpdateListener { animator ->
-                currentProgress = animator.animatedValue as Int
-                if (::ring.isInitialized) ring.setState(launchFailed, launchReady, currentProgress)
-            }
-            start()
+    /**
+     * Builds the Discord invite line with the icon inline where the word "Discord" would be.
+     *
+     * <p>The icon is an {@link ImageSpan}, not a second TextView: the sentence has to wrap as one
+     * line of text, and a separate view would break the baseline and the bidi order. The tint is
+     * Discord's blurple so the mark reads as the service, while the surrounding copy keeps the
+     * launch screen's own colour.
+     */
+    private fun setUpDiscordCard() {
+        val prompt = SpannableStringBuilder(getString(R.string.minecraft_loading_discord_prompt))
+        prompt.append(' ')
+        val icon = ContextCompat.getDrawable(this, R.drawable.ic_discord)?.mutate()
+        if (icon != null) {
+            DrawableCompat.setTint(icon, ContextCompat.getColor(this, R.color.discord_blurple))
+            val size = dp(DISCORD_ICON_DP)
+            icon.setBounds(0, 0, size, size)
+            val start = prompt.length
+            prompt.append('\u00A0')
+            prompt.setSpan(
+                ImageSpan(icon, ImageSpan.ALIGN_BOTTOM),
+                start,
+                prompt.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
         }
+        prompt.append(getString(R.string.minecraft_loading_discord_prompt_suffix))
+        discordText.text = prompt
+        discordButton.setOnClickListener { openDiscordInvite() }
+    }
+
+    private fun openDiscordInvite() {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.discord_join_url))))
+        } catch (throwable: Throwable) {
+            CaramelNoticeBus.post(this, getString(R.string.discord_join_failed), false)
+            AppLog.warnOnce(
+                "CaramelClient",
+                "MinecraftLoadingActivity:openDiscordInvite",
+                "Could not open the Discord invite",
+                throwable
+            )
+        }
+    }
+
+    /**
+     * Cycles the top bundled news banners through the second glass card.
+     *
+     * <p>The launch screen is the only surface every player sees on every launch, so the newest
+     * three or four posts get an airing here. The card is hidden when the feed is empty rather than
+     * left as an empty frame; a banner-less post is skipped because the card's job is the picture.
+     */
+    private fun startNewsCarousel() {
+        val items = try {
+            BundledNews.posts(this).filter { it.imageRes != 0 }.take(NEWS_BANNER_COUNT)
+        } catch (throwable: Throwable) {
+            emptyList()
+        }
+        if (items.isEmpty()) {
+            newsCard.visibility = View.GONE
+            return
+        }
+        newsItems = items
+        newsFront = newsBanner
+        newsBack = newsBannerAlt
+        newsIndex = 0
+        showNews(0, animate = false)
+        scheduleNewsTick()
+    }
+
+    private fun showNews(index: Int, animate: Boolean) {
+        if (index !in newsItems.indices) return
+        val item = newsItems[index]
+        val incoming = newsBack ?: return
+        val outgoing = newsFront
+        val crossfade = animate && animationsEnabled
+
+        incoming.animate().cancel()
+        incoming.setImageResource(item.imageRes)
+        incoming.alpha = if (crossfade) 0f else 1f
+        if (crossfade) {
+            incoming.animate().alpha(1f).setDuration(NEWS_CROSSFADE_MS)
+                .setInterpolator(DecelerateInterpolator()).start()
+            outgoing?.animate()?.alpha(0f)?.setDuration(NEWS_CROSSFADE_MS)?.start()
+        } else {
+            outgoing?.alpha = 0f
+        }
+        newsFront = incoming
+        newsBack = outgoing
+
+        newsHeadline.text = item.title
+        val badge = item.meta.ifBlank { item.severityLabel }
+        newsBadge.text = badge
+        newsBadge.visibility = if (badge.trim().isEmpty()) View.GONE else View.VISIBLE
+        if (crossfade) {
+            newsHeadline.alpha = 0f
+            newsBadge.alpha = 0f
+            newsHeadline.animate().alpha(1f).setDuration(NEWS_CROSSFADE_MS).start()
+            newsBadge.animate().alpha(1f).setDuration(NEWS_CROSSFADE_MS).start()
+        } else {
+            newsHeadline.alpha = 1f
+            newsBadge.alpha = 1f
+        }
+    }
+
+    private fun scheduleNewsTick() {
+        newsTask?.let { mainHandler.removeCallbacks(it) }
+        val task = Runnable {
+            if (isFinishing || isDestroyed || newsItems.isEmpty()) return@Runnable
+            newsIndex = (newsIndex + 1) % newsItems.size
+            showNews(newsIndex, animate = true)
+            scheduleNewsTick()
+        }
+        newsTask = task
+        mainHandler.postDelayed(task, NEWS_INTERVAL_MS)
     }
 
     private fun applyLaunchTheme() {
@@ -497,6 +641,8 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
         val accent = if (configuredAccent != 0) configuredAccent else ContextCompat.getColor(this, R.color.primary)
         val accentTint = ColorStateList.valueOf(accent)
         val secondaryText = ContextCompat.getColor(this, R.color.text_secondary)
+
+        binding.minecraftLaunchWordmark.setTextColor(accent)
 
         // The ring owns its own colour from the launch phase; only the log surface is themed here.
 
@@ -660,7 +806,6 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
             window?.decorView?.viewTreeObserver?.removeOnPreDrawListener(it)
         }
         gameStartPreDrawListener = null
-        progressAnimator?.cancel()
         watchdogDialog?.dismiss()
         watchdogDialog = null
         executor.shutdownNow()
@@ -669,11 +814,14 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
 
     private companion object {
         private const val FIRST_FRAME_FALLBACK_MS = 240L
-        private const val PROGRESS_ANIMATION_MS = 140L
         private const val LOG_RENDER_DEBOUNCE_MS = 200L
         private const val STATUS_RENDER_DEBOUNCE_MS = 100L
         /** Safety net when no pre-draw arrives (window paused or detached) before starting the game. */
         private const val GAME_START_DRAW_FALLBACK_MS = 300L
+        private const val NEWS_INTERVAL_MS = 4000L
+        private const val NEWS_CROSSFADE_MS = 420L
+        private const val NEWS_BANNER_COUNT = 4
+        private const val DISCORD_ICON_DP = 20
         private const val TRACK_ALPHA = 42
     }
 }

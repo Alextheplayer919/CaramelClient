@@ -1,0 +1,17 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "CaramelClient Loading UI",
+    "description": "The CaramelClient wordmark, loading bar and launch cards.",
+    "uuid": "6f2b1c8a-4d3e-4b7a-9c21-8f5e0d7a3b10",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 20, 0]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "b9e4a7d2-1c63-4f08-8a5d-2e7c9b1f4a36",
+      "version": [1, 0, 0]
+    }
+  ]
+}

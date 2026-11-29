@@ -1,41 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    The launch screen. The default state is calm and centred: the Caramel logo, the status line and
-    a rotating colour-shifting ring that reports the launch phase on its own. The raw launch log is a
-    diagnostic, so it lives behind the "Show launch log" setting and is hidden unless the user opts
-    in; when it is off the whole screen is just the logo, the status and the ring.
+    The launch screen. A centred CaramelClient lockup: the wordmark with the leaf on the final
+    "t", the status and detail lines, the smooth progress bar, and the two rounded glass cards
+    (Discord invite and latest news). The launch log is a diagnostic, so it lives behind the
+    "Show launch log" setting and is hidden unless the user opts in. The launch ring stays pinned
+    bottom-right as the phase indicator.
 -->
 <FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background"
     tools:context=".launcher.core.minecraft.MinecraftLoadingActivity">
 
-    <!-- The centred launch lockup: logo, ring, status. Always visible. -->
+    <!-- The centred launch lockup: wordmark, progress, status, the two glass cards. Always visible. -->
     <LinearLayout
         android:id="@+id/minecraftLaunchCenter"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:paddingHorizontal="@dimen/space_8">
+        android:paddingHorizontal="@dimen/space_6">
 
-        <ImageView
-            android:id="@+id/minecraftLaunchLogo"
-            android:layout_width="96dp"
-            android:layout_height="96dp"
-            android:contentDescription="@string/splash_logo_desc"
-            android:src="@drawable/ic_caramel_logo" />
-
+        <org.chimeramc.client.launcher.ui.views.CaramelWordmarkView
+            android:id="@+id/minecraftLaunchWordmark"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/minecraft_loading_wordmark_desc" />
 
         <TextView
             android:id="@+id/minecraftLaunchStatus"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_6"
+            android:layout_marginTop="@dimen/space_4"
             android:includeFontPadding="false"
             android:gravity="center"
             android:text="@string/minecraft_loading_status_preparing"
@@ -62,7 +62,7 @@
             android:id="@+id/minecraftLaunchChangelog"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_4"
+            android:layout_marginTop="@dimen/space_3"
             android:includeFontPadding="false"
             android:gravity="center"
             android:maxLines="2"
@@ -70,6 +70,127 @@
             android:textColor="@color/text_secondary"
             android:textAppearance="@style/TextAppearance.Caramel.Caption"
             android:visibility="gone" />
+
+        <org.chimeramc.client.launcher.ui.views.LaunchProgressBarView
+            android:id="@+id/minecraftLaunchProgress"
+            android:layout_width="match_parent"
+            android:layout_height="32dp"
+            android:layout_marginTop="@dimen/space_4"
+            android:importantForAccessibility="no" />
+
+        <!-- The two rounded glass boxes: the Discord invite and the latest news banners. -->
+        <LinearLayout
+            android:id="@+id/minecraftLaunchCards"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/minecraftLaunchDiscordCard"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/space_2"
+                android:layout_weight="1"
+                android:background="@drawable/bg_launch_glass_card"
+                android:minHeight="140dp"
+                android:orientation="vertical"
+                android:padding="@dimen/space_3">
+
+                <TextView
+                    android:id="@+id/minecraftLaunchDiscordText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:text="@string/minecraft_loading_discord_prompt"
+                    android:textAppearance="@style/TextAppearance.Caramel.Body"
+                    android:textColor="@color/on_background" />
+
+                <Button
+                    android:id="@+id/minecraftLaunchDiscordButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_2"
+                    android:background="@drawable/bg_discord_click_meh"
+                    android:backgroundTint="@null"
+                    android:fontFamily="@font/misans"
+                    android:minHeight="40dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="0dp"
+                    android:paddingVertical="@dimen/space_hairline"
+                    android:stateListAnimator="@null"
+                    android:text="@string/minecraft_loading_discord_button"
+                    android:textAllCaps="false"
+                    android:textAppearance="@style/TextAppearance.Caramel.Caption"
+                    android:textColor="@color/white"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/minecraftLaunchNewsCard"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_2"
+                android:layout_weight="1"
+                android:background="@drawable/bg_launch_glass_card"
+                android:minHeight="140dp"
+                android:orientation="vertical"
+                android:padding="@dimen/space_3">
+
+                <androidx.cardview.widget.CardView
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    app:cardBackgroundColor="@color/surface_variant"
+                    app:cardCornerRadius="@dimen/radius_banner"
+                    app:cardElevation="0dp"
+                    app:cardUseCompatPadding="false">
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent">
+
+                        <ImageView
+                            android:id="@+id/minecraftLaunchNewsBanner"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@string/minecraft_loading_news_banner_desc"
+                            android:scaleType="centerCrop" />
+
+                        <ImageView
+                            android:id="@+id/minecraftLaunchNewsBannerAlt"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:alpha="0"
+                            android:importantForAccessibility="no"
+                            android:scaleType="centerCrop" />
+                    </FrameLayout>
+                </androidx.cardview.widget.CardView>
+
+                <TextView
+                    android:id="@+id/minecraftLaunchNewsHeadline"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_2"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="2"
+                    android:textAppearance="@style/TextAppearance.Caramel.Label"
+                    android:textColor="@color/on_background" />
+
+                <TextView
+                    android:id="@+id/minecraftLaunchNewsBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_1"
+                    android:background="@drawable/bg_news_badge"
+                    android:includeFontPadding="false"
+                    android:paddingHorizontal="@dimen/space_2"
+                    android:paddingVertical="@dimen/space_hairline"
+                    android:textAppearance="@style/TextAppearance.Caramel.Micro"
+                    android:textColor="@color/news_badge_text" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 
     <!-- The raw log, shown only when the user turns on "Show launch log" in Settings. -->

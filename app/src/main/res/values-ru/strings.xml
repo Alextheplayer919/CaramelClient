@@ -1629,4 +1629,6 @@
     <string name="optifine_ingame_header">В игре (влияет на кадр)</string>
     <string name="optifine_device_header">Устройство и процесс (вне игры)</string>
     <string name="optifine_summary_ingame_counts">Активно элементов в игре: %1$d из %2$d.</string>
+    <string name="minecraft_loading_discord_prompt">Вы уже присоединились к нашему</string>
+    <string name="minecraft_loading_news_banner_desc">Последние новости CaramelClient</string>
 </resources>

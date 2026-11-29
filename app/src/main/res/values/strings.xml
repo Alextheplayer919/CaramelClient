@@ -596,6 +596,11 @@ CaramelClient must complete the migration before continuing.</string>
     <string name="minecraft_loading_title">Starting Minecraft</string>
     <string name="minecraft_loading_subtitle">Preparing game files and enabled mods</string>
     <string name="minecraft_loading_status_preparing">Preparing game</string>
+    <string name="minecraft_loading_wordmark_desc" translatable="false">CaramelClient</string>
+    <string name="minecraft_loading_discord_prompt">Have you joined our</string>
+    <string name="minecraft_loading_discord_prompt_suffix" translatable="false">?</string>
+    <string name="minecraft_loading_discord_button" translatable="false">Click meh</string>
+    <string name="minecraft_loading_news_banner_desc">Latest CaramelClient news</string>
     <string name="minecraft_loading_log_title">Launch Log</string>
     <string name="minecraft_loading_complete">Game ready</string>
     <string name="minecraft_loading_entering_game">Entering Minecraft</string>

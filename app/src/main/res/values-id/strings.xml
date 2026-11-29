@@ -1614,4 +1614,6 @@ Migrasi harus selesai sebelum CaramelClient dapat melanjutkan.</string>
     <string name="optifine_ingame_header">Dalam game (mengubah frame)</string>
     <string name="optifine_device_header">Perangkat &amp; proses (di luar game)</string>
     <string name="optifine_summary_ingame_counts">%1$d dari %2$d item dalam game aktif.</string>
+    <string name="minecraft_loading_discord_prompt">Sudahkah kamu bergabung dengan</string>
+    <string name="minecraft_loading_news_banner_desc">Berita terbaru CaramelClient</string>
 </resources>

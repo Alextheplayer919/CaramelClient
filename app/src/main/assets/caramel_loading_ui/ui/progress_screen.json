@@ -1,0 +1,306 @@
+{
+  "namespace": "progress",
+
+  "progress_screen@common.base_screen": {
+    "$screen_content": "progress.caramel_progress_content",
+    "$screen_bg_content": "progress.caramel_progress_background",
+    "force_render_below": "$force_render_below",
+    "$screen_animations": [
+      "@common.screen_exit_animation_push_fade",
+      "@common.screen_exit_animation_pop_fade"
+    ],
+    "button_mappings": [
+      {
+        "from_button_id": "button.menu_cancel",
+        "to_button_id": "button.menu_exit",
+        "mapping_type": "global"
+      }
+    ]
+  },
+
+  "progress_screen_content@progress.caramel_progress_content": {},
+
+  "caramel_progress_background": {
+    "type": "custom",
+    "renderer": "gradient_renderer",
+    "color1": [0.02, 0.03, 0.07, 1.0],
+    "color2": [0.05, 0.22, 0.55, 1.0],
+    "layer": -2
+  },
+
+  "caramel_progress_content": {
+    "type": "panel",
+    "size": ["100%", "100%"],
+    "controls": [
+      { "background@progress.caramel_progress_background": {} },
+      {
+        "content": {
+          "type": "panel",
+          "size": ["100%", "100%"],
+          "controls": [
+            {
+              "logo": {
+                "type": "image",
+                "texture": "textures/ui/caramel_logo_leaf",
+                "size": [320, 94],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "offset": [0, -80],
+                "layer": 2
+              }
+            },
+            {
+              "progress_bar": {
+                "type": "panel",
+                "size": ["60%", 12],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "offset": [0, 20],
+                "layer": 2,
+                "controls": [
+                  {
+                    "track": {
+                      "type": "image",
+                      "texture": "textures/ui/caramel_progress_bar",
+                      "size": ["100%", "100%"],
+                      "color": [1.0, 1.0, 1.0, 0.28]
+                    }
+                  },
+                  {
+                    "fill": {
+                      "type": "image",
+                      "texture": "textures/ui/caramel_progress_bar",
+                      "size": ["100%", "100%"],
+                      "clip_direction": "left",
+                      "clip_pixelperfect": false,
+                      "bindings": [
+                        {
+                          "binding_name": "#loading_bar_percentage",
+                          "binding_name_override": "#clip_ratio"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "knob": {
+                      "type": "image",
+                      "texture": "textures/ui/caramel_progress_knob",
+                      "size": [22, 22],
+                      "anchor_from": "right_middle",
+                      "anchor_to": "right_middle"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "progress_text": {
+                "type": "label",
+                "text": "#progress_text",
+                "color": [0.92, 0.90, 1.0, 1.0],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "offset": [0, 54],
+                "layer": 2,
+                "bindings": [
+                  { "binding_name": "#progress_text" }
+                ]
+              }
+            },
+            {
+              "cards": {
+                "type": "panel",
+                "size": [380, 95],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "offset": [0, 130],
+                "layer": 2,
+                "controls": [
+                  {
+                    "discord": {
+                      "type": "image",
+                      "texture": "textures/ui/caramel_discord_card",
+                      "size": [184, 90],
+                      "anchor_from": "left_middle",
+                      "anchor_to": "left_middle"
+                    }
+                  },
+                  {
+                    "news": {
+                      "type": "image",
+                      "texture": "textures/ui/caramel_news_banner",
+                      "size": [184, 90],
+                      "anchor_from": "right_middle",
+                      "anchor_to": "right_middle"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "cancel_button@common_buttons.light_text_button": {
+                "$pressed_button_name": "button.menu_exit",
+                "$button_text": "#cancel_button_text",
+                "size": [66, 26],
+                "anchor_from": "bottom_middle",
+                "anchor_to": "bottom_middle",
+                "offset": [0, -18],
+                "layer": 3,
+                "bindings": [
+                  {
+                    "binding_name": "#cancel_visible",
+                    "binding_name_override": "#visible"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+
+  "world_loading_progress_screen@progress.progress_screen": {},
+  "experience_world_loading_progress_screen@progress.world_loading_progress_screen": {},
+  "realms_stories_loading_progress_screen@progress.progress_screen": {},
+  "modal_progress_screen@progress.progress_screen": {},
+  "delete_progress_screen@progress.modal_progress_screen": {},
+
+  "progress_screen_text": {
+    "type": "label",
+    "color": "$loading_text_color",
+    "anchor_to": "center",
+    "anchor_from": "center",
+    "layer": 2,
+    "shadow": false
+  },
+
+  "progress_title_text@progress.progress_screen_text": {
+    "size": ["default", 20],
+    "max_size": ["100% - 8px", 20],
+    "offset": [0, -15],
+    "$title_text_binding|default": "#title_text",
+    "text": "$title_text_binding",
+    "bindings": [
+      { "binding_name": "$title_text_binding" }
+    ]
+  },
+
+  "progress_bar_text@progress.progress_screen_text": {
+    "size": ["default", 20],
+    "max_size": ["100% - 8px", 20],
+    "offset": [0, 9],
+    "$progress_text_binding|default": "#progress_text",
+    "text": "$progress_text_binding",
+    "bindings": [
+      { "binding_name": "$progress_text_binding" }
+    ]
+  },
+
+  "progress_loading_bars": {
+    "type": "image",
+    "layer": 2,
+    "texture": "textures/ui/caramel_progress_bar",
+    "anchor_from": "center",
+    "anchor_to": "center",
+    "offset": [0, 24],
+    "size": [200, 10],
+    "bindings": [
+      {
+        "binding_name": "#loading_bar_visible",
+        "binding_name_override": "#visible"
+      }
+    ]
+  },
+
+  "progress_loading_spinner": {
+    "type": "image",
+    "layer": 2,
+    "texture": "textures/ui/caramel_progress_knob",
+    "offset": [0, 24],
+    "size": [16, 16],
+    "bindings": [
+      {
+        "binding_name": "#spinner_animation_visible",
+        "binding_name_override": "#visible"
+      }
+    ]
+  },
+
+  "fancy_progress_loading_bars": {
+    "type": "panel",
+    "anchor_from": "center",
+    "anchor_to": "center",
+    "size": ["90%", 10],
+    "layer": 5,
+    "controls": [
+      {
+        "track": {
+          "type": "image",
+          "texture": "textures/ui/caramel_progress_bar",
+          "size": ["100%", "100%"],
+          "color": [1.0, 1.0, 1.0, 0.28]
+        }
+      },
+      {
+        "fill": {
+          "type": "image",
+          "texture": "textures/ui/caramel_progress_bar",
+          "size": ["100%", "100%"],
+          "clip_direction": "left",
+          "clip_pixelperfect": false,
+          "bindings": [
+            {
+              "binding_name": "#loading_bar_percentage",
+              "binding_name_override": "#clip_ratio"
+            }
+          ]
+        }
+      },
+      {
+        "knob": {
+          "type": "image",
+          "texture": "textures/ui/caramel_progress_knob",
+          "size": [18, 18],
+          "anchor_from": "right_middle",
+          "anchor_to": "right_middle"
+        }
+      }
+    ],
+    "bindings": [
+      {
+        "binding_name": "#loading_bar_visible",
+        "binding_name_override": "#visible"
+      }
+    ]
+  },
+
+  "progress_bar": {
+    "type": "custom",
+    "renderer": "progress_bar_renderer",
+    "layer": 2,
+    "offset": [0, 16],
+    "size": [100, 2],
+    "primary_color": [0.49, 0.85, 0.34, 1.0],
+    "bindings": [
+      {
+        "binding_name": "#loading_bar_visible",
+        "binding_name_override": "#touch_progress_bar_visible"
+      },
+      {
+        "binding_name": "#loading_bar_total_amount",
+        "binding_name_override": "#progress_bar_total_amount"
+      },
+      {
+        "binding_name": "#loading_bar_current_amount",
+        "binding_name_override": "#progress_bar_current_amount"
+      }
+    ]
+  },
+
+  "progress_bar_nub": {
+    "type": "image",
+    "texture": "textures/ui/caramel_progress_knob",
+    "tiled": true
+  }
+}

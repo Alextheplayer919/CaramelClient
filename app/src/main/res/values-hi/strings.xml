@@ -1618,4 +1618,6 @@ CaramelClient जारी रखने से पहले माइग्र�
     <string name="optifine_ingame_header">गेम में (फ़्रेम बदलता है)</string>
     <string name="optifine_device_header">डिवाइस और प्रोसेस (गेम के बाहर)</string>
     <string name="optifine_summary_ingame_counts">%2$d में से %1$d इन-गेम आइटम सक्रिय।</string>
+    <string name="minecraft_loading_discord_prompt">क्या आप हमारे</string>
+    <string name="minecraft_loading_news_banner_desc">CaramelClient की ताज़ा खबरें</string>
 </resources>

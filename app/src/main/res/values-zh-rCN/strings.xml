@@ -1611,4 +1611,6 @@
     <string name="optifine_ingame_header">游戏内（影响帧）</string>
     <string name="optifine_device_header">设备与进程（游戏外）</string>
     <string name="optifine_summary_ingame_counts">游戏内项目 %2$d 项中有 %1$d 项已启用。</string>
+    <string name="minecraft_loading_discord_prompt">你加入我们的</string>
+    <string name="minecraft_loading_news_banner_desc">CaramelClient 最新消息</string>
 </resources>

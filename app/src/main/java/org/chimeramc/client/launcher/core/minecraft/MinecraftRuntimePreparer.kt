@@ -182,13 +182,14 @@ object MinecraftRuntimePreparer {
             val internalGameData = LauncherStorage.getStorageGameDataDir(context, profileId, version.versionIsolation, false)
             val externalGameData = LauncherStorage.getStorageGameDataDir(context, profileId, version.versionIsolation, true)
             val packResult = BundledResourcePackInstaller.sync(
+                context,
                 modManager.mods,
                 nativeModResult.loadedModIds,
                 internalGameData,
                 externalGameData
             )
             if (packResult.packCount > 0) {
-                fileListener.onLog("Prepared ${packResult.packCount} bundled native-mod pack(s)")
+                fileListener.onLog("Prepared ${packResult.packCount} bundled pack(s)")
             }
             if (!packResult.isComplete) {
                 // A cosmetic side effect, not a launch gate: the game reads exactly one game-data

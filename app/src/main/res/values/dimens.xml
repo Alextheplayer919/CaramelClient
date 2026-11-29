@@ -26,6 +26,9 @@
     <dimen name="radius_window">@dimen/radius_xlarge</dimen>
     <dimen name="radius_chip">@dimen/radius_medium</dimen>
     <dimen name="radius_button">@dimen/radius_large</dimen>
+    <!-- The launch screen's two glass boxes and the news banner inside them. -->
+    <dimen name="radius_glass_card">20dp</dimen>
+    <dimen name="radius_banner">14dp</dimen>
     <!-- The Minecraft button slab: a small radius, not a pill. -->
     <dimen name="radius_button_mc">6dp</dimen>
 

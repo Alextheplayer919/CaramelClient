@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The launch screen's two rounded glass boxes. Same three-layer construction as the shared glass
+    card (rim, sheen, fill), but with a 20dp radius so the pair reads as one soft surface group
+    under the loading bar rather than as two ordinary cards.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/radius_glass_card" />
+            <gradient
+                android:angle="270"
+                android:endColor="@color/glass_rim_bottom"
+                android:startColor="@color/glass_rim_top" />
+        </shape>
+    </item>
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/radius_glass_card" />
+            <gradient
+                android:angle="270"
+                android:endColor="@color/glass_sheen_end"
+                android:startColor="@color/glass_sheen" />
+        </shape>
+    </item>
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/radius_glass_card" />
+            <solid android:color="@color/glass_background" />
+        </shape>
+    </item>
+</layer-list>

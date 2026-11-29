@@ -1620,4 +1620,6 @@ Quá trình chuyển đổi phải hoàn tất trước khi CaramelClient có th
     <string name="optifine_ingame_header">Trong game (thay đổi khung hình)</string>
     <string name="optifine_device_header">Thiết bị và tiến trình (ngoài game)</string>
     <string name="optifine_summary_ingame_counts">%1$d/%2$d mục trong game đang bật.</string>
+    <string name="minecraft_loading_discord_prompt">Bạn đã tham gia</string>
+    <string name="minecraft_loading_news_banner_desc">Tin tức CaramelClient mới nhất</string>
 </resources>

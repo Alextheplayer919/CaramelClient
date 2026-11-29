@@ -11,13 +11,20 @@ import com.google.gson.JsonParser;
 
 import org.chimeramc.client.core.mods.Mod;
 
+import android.content.Context;
+import android.content.res.AssetManager;
+
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,6 +38,9 @@ final class BundledResourcePackInstaller {
     private static final String MANAGED_STATE = "chimeralauncher_bundled_mod_packs.json";
     private static final String LEGACY_STATE = "chimeralauncher_bundled_resource_packs.json";
     private static final String GLOBAL_RESOURCE_PACKS = "global_resource_packs.json";
+    /** The client's own loading-screen pack, packaged as assets rather than inside a mod. */
+    private static final String BUILT_IN_UI_ASSET = "caramel_loading_ui";
+    private static final String BUILT_IN_UI_ID = "caramelclient_loading_ui";
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     private BundledResourcePackInstaller() {}
@@ -63,6 +73,18 @@ final class BundledResourcePackInstaller {
     }
 
     /**
+     * Writes the client's built-in loading-screen pack plus every enabled native mod's bundled pack
+     * into every candidate game-data root.
+     *
+     * <p>The loading UI is extracted from assets first: it is part of the client, not of a mod, so
+     * it has to be installed even when no mod is enabled. Extraction and the sync itself never
+     * throw, because a missing cosmetic pack must not stop a launch.
+     */
+    static Result sync(Context context, List<Mod> mods, Set<String> loadedModIds, File... gameDataDirs) {
+        return sync(discoverBuiltIn(context), mods, loadedModIds, gameDataDirs);
+    }
+
+    /**
      * Writes the enabled native mods' bundled packs into every candidate game-data root.
      *
      * <p>Never throws: a failure is returned so the caller can log it and keep launching. Aborting
@@ -70,7 +92,27 @@ final class BundledResourcePackInstaller {
      * candidate roots was not writable, which is a cosmetic problem, not a launch problem.
      */
     static Result sync(List<Mod> mods, Set<String> loadedModIds, File... gameDataDirs) {
-        List<Pack> packs = discover(mods, loadedModIds);
+        return sync(Collections.<Pack>emptyList(), mods, loadedModIds, gameDataDirs);
+    }
+
+    /**
+     * Test seam: treats {@code builtInPack} as the client's built-in UI pack, without an Android
+     * {@link Context}. The production path extracts the same directory from assets first.
+     */
+    static Result syncWithBuiltInPack(File builtInPack, List<Mod> mods, Set<String> loadedModIds,
+            File... gameDataDirs) {
+        List<Pack> builtIn = new ArrayList<>();
+        Pack pack = readPack(BUILT_IN_UI_ID, builtInPack, PackType.RESOURCE);
+        if (pack != null) {
+            builtIn.add(new Pack(pack.modId, pack.source, pack.uuid, pack.version,
+                    pack.targetName, pack.type, true));
+        }
+        return sync(builtIn, mods, loadedModIds, gameDataDirs);
+    }
+
+    private static Result sync(List<Pack> builtInPacks, List<Mod> mods, Set<String> loadedModIds,
+            File... gameDataDirs) {
+        List<Pack> packs = discover(builtInPacks, mods, loadedModIds);
         List<File> succeeded = new ArrayList<>();
         List<File> failed = new ArrayList<>();
         Exception firstError = null;
@@ -90,9 +132,56 @@ final class BundledResourcePackInstaller {
         return new Result(packs.size(), succeeded, failed, firstError);
     }
 
-    private static List<Pack> discover(List<Mod> mods, Set<String> loadedModIds) {
+    /**
+     * Extracts {@code assets/caramel_loading_ui} into the cache and returns it as a resource pack.
+     *
+     * <p>Assets are not files, so the pack has to be materialised before the existing copy path can
+     * install it. The extraction directory is rebuilt on every launch: the pack is small, and a
+     * stale copy after an app update would keep showing the previous build's art.
+     */
+    private static List<Pack> discoverBuiltIn(Context context) {
+        if (context == null) return Collections.emptyList();
+        File target = new File(context.getCacheDir(), "bundled_ui_packs/" + BUILT_IN_UI_ASSET);
+        try {
+            deleteRecursively(target);
+            copyAssetDirectory(context.getAssets(), BUILT_IN_UI_ASSET, target);
+            Pack pack = readPack(BUILT_IN_UI_ID, target, PackType.RESOURCE);
+            if (pack == null) return Collections.emptyList();
+            return Collections.singletonList(new Pack(pack.modId, pack.source, pack.uuid,
+                    pack.version, pack.targetName, pack.type, true));
+        } catch (Exception error) {
+            AppLog.warnOnce("CaramelClient", "BundledResourcePackInstaller:discoverBuiltIn",
+                    "Ignored a failure extracting the built-in loading UI", error);
+            return Collections.emptyList();
+        }
+    }
+
+    private static void copyAssetDirectory(AssetManager assets, String path, File target)
+            throws IOException {
+        String[] children = assets.list(path);
+        if (children == null || children.length == 0) {
+            ensureDirectory(target.getParentFile());
+            try (InputStream input = assets.open(path);
+                    OutputStream output = new FileOutputStream(target)) {
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = input.read(buffer)) > 0) output.write(buffer, 0, read);
+            }
+            return;
+        }
+        ensureDirectory(target);
+        for (String child : children) {
+            copyAssetDirectory(assets, path + '/' + child, new File(target, child));
+        }
+    }
+
+    private static List<Pack> discover(List<Pack> builtInPacks, List<Mod> mods,
+            Set<String> loadedModIds) {
         Map<String, Pack> packs = new LinkedHashMap<>();
-        if (mods == null || loadedModIds == null) return new ArrayList<>();
+        if (builtInPacks != null) {
+            for (Pack pack : builtInPacks) packs.put(pack.type.name() + ':' + pack.uuid, pack);
+        }
+        if (mods == null || loadedModIds == null) return new ArrayList<>(packs.values());
         for (Mod mod : mods) {
             if (mod == null || !mod.isEnabled() || !loadedModIds.contains(mod.getId()) || mod.getModRootPath() == null) continue;
             discoverRoot(packs, mod.getId(), new File(mod.getModRootPath(), RESOURCE_ROOT), PackType.RESOURCE);
@@ -136,7 +225,7 @@ final class BundledResourcePackInstaller {
             for (JsonElement element : version) versionCopy.add(element.deepCopy());
             String prefix = type == PackType.RESOURCE ? "chimeralauncher_rp_" : "chimeralauncher_bp_";
             String targetName = prefix + uuid.replaceAll("[^a-z0-9._-]", "_");
-            return new Pack(modId, root, uuid, versionCopy, targetName, type);
+            return new Pack(modId, root, uuid, versionCopy, targetName, type, false);
         } catch (Exception ignored) {
             return null;
         }
@@ -233,19 +322,19 @@ final class BundledResourcePackInstaller {
     }
 
     private static void mergeGlobalResourcePacks(File globalFile, Set<String> managedUuids, List<Pack> desired) throws IOException {
-        JsonArray output = new JsonArray();
+        List<JsonElement> userEntries = new ArrayList<>();
         if (globalFile.isFile()) {
             try (FileReader reader = new FileReader(globalFile)) {
                 JsonElement parsed = JsonParser.parseReader(reader);
                 if (!parsed.isJsonArray()) throw new IOException("Invalid global_resource_packs.json: expected a JSON array");
                 for (JsonElement element : parsed.getAsJsonArray()) {
                     if (!element.isJsonObject()) {
-                        output.add(element.deepCopy());
+                        userEntries.add(element.deepCopy());
                         continue;
                     }
                     JsonObject object = element.getAsJsonObject();
                     String uuid = object.has("pack_id") ? object.get("pack_id").getAsString().toLowerCase(Locale.ROOT) : "";
-                    if (!managedUuids.contains(uuid)) output.add(object.deepCopy());
+                    if (!managedUuids.contains(uuid)) userEntries.add(object.deepCopy());
                 }
             } catch (IOException error) {
                 throw error;
@@ -253,14 +342,24 @@ final class BundledResourcePackInstaller {
                 throw new IOException("Failed to parse global_resource_packs.json", error);
             }
         }
+        JsonArray output = new JsonArray();
+        // Bedrock applies active packs bottom-up: the last entry wins. The client's own loading UI
+        // therefore goes first, so a user pack placed after it still overrides the loading screen.
         for (Pack pack : desired) {
-            if (pack.type != PackType.RESOURCE) continue;
-            JsonObject entry = new JsonObject();
-            entry.addProperty("pack_id", pack.uuid);
-            entry.add("version", pack.version.deepCopy());
-            output.add(entry);
+            if (pack.type == PackType.RESOURCE && pack.builtIn) output.add(globalEntry(pack));
+        }
+        for (JsonElement entry : userEntries) output.add(entry);
+        for (Pack pack : desired) {
+            if (pack.type == PackType.RESOURCE && !pack.builtIn) output.add(globalEntry(pack));
         }
         writeJsonAtomic(globalFile, output);
+    }
+
+    private static JsonObject globalEntry(Pack pack) {
+        JsonObject entry = new JsonObject();
+        entry.addProperty("pack_id", pack.uuid);
+        entry.add("version", pack.version.deepCopy());
+        return entry;
     }
 
     private static void writeJsonAtomic(File target, JsonElement json) throws IOException {
@@ -317,14 +416,17 @@ final class BundledResourcePackInstaller {
         final JsonArray version;
         final String targetName;
         final PackType type;
+        final boolean builtIn;
 
-        Pack(String modId, File source, String uuid, JsonArray version, String targetName, PackType type) {
+        Pack(String modId, File source, String uuid, JsonArray version, String targetName,
+                PackType type, boolean builtIn) {
             this.modId = modId;
             this.source = source;
             this.uuid = uuid;
             this.version = version;
             this.targetName = targetName;
             this.type = type;
+            this.builtIn = builtIn;
         }
     }
 

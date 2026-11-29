@@ -1590,4 +1590,6 @@ A migração deve ser concluída antes que o CaramelClient continue.</string>
     <string name="optifine_ingame_header">No jogo (altera o quadro)</string>
     <string name="optifine_device_header">Dispositivo e processo (fora do jogo)</string>
     <string name="optifine_summary_ingame_counts">%1$d de %2$d itens no jogo ativos.</string>
+    <string name="minecraft_loading_discord_prompt">Você já entrou no nosso</string>
+    <string name="minecraft_loading_news_banner_desc">Últimas notícias do CaramelClient</string>
 </resources>

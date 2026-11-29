@@ -121,3 +121,4 @@ file is missing from the index.
 - [Emergency news: publishing a notice without shipping a build](docs/agents/emergency-news-publishing.md)
 - [Release signing: the APK people install must be the release-shaped, release-signed one](docs/agents/release-apk-signing.md)
 - [Launcher layout: resize (scale) and rearrange (columns)](docs/agents/launcher-layout-resize-and-rearrange.md)
+- [Caramel loading screen (MinecraftLoadingActivity + LaunchProgressBarView + CaramelWordmarkView + assets/caramel_loading_ui)](docs/agents/caramel-loading-screen.md)

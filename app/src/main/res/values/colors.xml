@@ -104,6 +104,17 @@
     <color name="glass_sheen">#1AFFFFFF</color>
     <color name="glass_sheen_end">#00FFFFFF</color>
 
+    <!-- Launch screen: the Caramel apple leaf and the loading bar's caramel-to-green fill. The
+         Discord card keeps Discord's own blurple so the invite reads as Discord, not Caramel. -->
+    <color name="caramel_amber">#E8A24A</color>
+    <color name="caramel_green">#7ED957</color>
+    <color name="caramel_green_deep">#3F9E3A</color>
+    <color name="discord_blurple">#5865F2</color>
+    <color name="discord_violet">#7C4DFF</color>
+    <color name="loading_track">#331A1730</color>
+    <color name="loading_knob_glow">#557ED957</color>
+    <color name="news_badge_text">#1A1730</color>
+
     <!-- Blueberry UI tokens (mirror UiTokens.java). The mod-menu layouts reference these; the
          overlays draw from UiTokens directly. -->
     <color name="ui_bg_window">#F5060B1A</color>
