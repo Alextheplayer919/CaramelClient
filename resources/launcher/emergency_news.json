@@ -1,5 +1,15 @@
 {
   "$comment": "Announcements that ship without a build. Edit, commit to main, and every install shows them on the next launch. id must be stable (that is what de-duplicates a post across launches and keeps a dismissed-looking post from reappearing under a new id). expiresAt is ISO-8601 and optional; an empty string means no expiry. url is optional and opens in the launcher's own browser. banner is optional and names one of the bundled pictures: emergency, urgent, christmas or caramel_plus; a post with no banner draws the art its severity implies (emergency or urgent).",
   "schemaVersion": 1,
-  "posts": []
+  "posts": [
+    {
+      "id": "emergency-73d373c9c0d3",
+      "severity": "emergency",
+      "title": "Test",
+      "body": "This is just a test don't be alarmed",
+      "meta": "29 Nov 2026",
+      "expiresAt": "2026-11-30T12:24:38Z",
+      "banner": "Emergency"
+    }
+  ]
 }
