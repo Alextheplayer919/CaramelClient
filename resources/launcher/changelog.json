@@ -3,7 +3,7 @@
  "releasedAt": "2026-11-28T20:00:00Z",
  "supportUntil": "2027-05-28T00:00:00Z",
  "headline": "CaramelClient BETA11 - the sign-in stops lying to itself",
- "summary": "Most of this beta is stuff that was quietly wrong in places you cannot see from the home screen. The one that matters: when your Microsoft token refreshed, the launcher updated its own copy and never told the game, so the game kept using the old one until it ran out. Fixed. Also fixed: the launcher told Xbox it was a 1.21 client no matter which version you launched, and it loaded its own older PlayFab libraries in front of the ones 1.26.60 ships. And the Mod Menu opens on new versions now, which it genuinely could not do before - it was waiting behind a version check that the hook drawing it never needed. What I cannot tell you is whether the \"Connecting...\" loop on 1.26.60 is gone, because that needs a real phone and a real account and I have neither. That is in Known issues, not in the hype.",
+ "summary": "Most of this beta is stuff that was quietly wrong in places you cannot see from the home screen. The one that matters: when your Microsoft token refreshed, the launcher updated its own copy and never told the game, so the game kept using the old one until it ran out. Fixed. Also fixed: the launcher told Xbox it was a 1.21 client no matter which version you launched, and it loaded its own older PlayFab libraries in front of the ones 1.26.60 ships. BerryAPI also loads again - the bundled Dobby was missing a symbol it imports, which kept cosmetics and the replay mirrors dark. And the Mod Menu opens on new versions now, which it genuinely could not do before - it was waiting behind a version check that the hook drawing it never needed. What I cannot tell you is whether the \"Connecting...\" loop on 1.26.60 is gone, because that needs a real phone and a real account and I have neither. That is in Known issues, not in the hype.",
  "sections": [
   {
    "title": "Newer game versions",
@@ -15,6 +15,24 @@
     },
     {
      "text": "A module that still needs a rule pack says so on its own row, instead of failing when you tap it.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "title": "BerryAPI",
+   "kind": "fixed",
+   "items": [
+    {
+     "text": "BerryAPI loads again. The bundled libdobby.so never exported DobbyGetVersion, which libBerryAPI.so imports, so dlopen failed with \"cannot locate symbol\" and everything that runs through BerryAPI - cosmetic cape physics, replay mirrors, the governor - was dark on device.",
+     "url": ""
+    },
+    {
+     "text": "The runtime is synced to BerryAPI bc4a267: script API 1.1.0 and cosmetic cape physics.",
+     "url": ""
+    },
+    {
+     "text": "The ABI check now also proves every Dobby symbol libBerryAPI.so imports is exported by the bundled libdobby.so, so a mismatched pair cannot ship quietly again.",
      "url": ""
     }
    ]

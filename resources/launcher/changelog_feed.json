@@ -5,6 +5,7 @@
   "headline": "The sign-in stops lying to itself",
   "items": [
    "A refreshed Microsoft token actually reaches the game now; before, the re-export silently never ran.",
+   "BerryAPI loads again: the bundled Dobby was missing a symbol libBerryAPI imports, so the whole runtime was dark.",
    "The client tells Xbox the version you launched instead of always saying 1.21.110.",
    "1.26.60's own PlayFab and MAE libraries win over the launcher's older bundled copies.",
    "The Mod Menu opens on versions newer than the rule pack, and says which modules still need one.",
