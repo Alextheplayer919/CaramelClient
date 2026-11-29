@@ -20,10 +20,14 @@ that ``BERRY_WorldSeamAbiVersion`` reports must equal the sweetloader mirror's
 function returns it as an ``mov w0, #imm`` immediate), so a BerryAPI ABI bump is
 caught here rather than by a misread function pointer on the device.
 
-Usage:
-    python3 scripts/verify_berryapi_abi.py [path/to/libBerryAPI.so]
+The library ``NEEDED``\\ s ``libdobby.so``, so every ``Dobby*`` symbol it imports
+must be exported by the bundled ``libdobby.so``; otherwise ``dlopen(RTLD_NOW)``
+fails before a single ``BERRY_*`` symbol is reached and the whole runtime is dark.
 
-With no argument the bundled arm64-v8a library is checked.
+Usage:
+    python3 scripts/verify_berryapi_abi.py [path/to/libBerryAPI.so] [path/to/libdobby.so]
+
+With no argument the bundled arm64-v8a libraries are checked.
 """
 
 from __future__ import annotations
@@ -34,6 +38,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_LIB = ROOT / "app/src/main/jniLibs/arm64-v8a/libBerryAPI.so"
+DEFAULT_DOBBY = ROOT / "app/src/main/jniLibs/arm64-v8a/libdobby.so"
 
 # Every symbol the sweetloader resolves with dlsym. Grouped so a failure names the
 # feature it disables.
@@ -269,7 +274,15 @@ def _seam_abi_immediate(data: bytes, fn_off: int) -> int | None:
     return None
 
 
-def check(lib: Path) -> int:
+def _dobby_symbols(data: bytes) -> list[str]:
+    """The Dobby symbols a library imports, which the bundled libdobby.so must export."""
+    return sorted(
+        name for name, value in _dynamic_symbols(data)
+        if value == 0 and (name.startswith("Dobby") or name.startswith("dobby_"))
+    )
+
+
+def check(lib: Path, dobby: Path = DEFAULT_DOBBY) -> int:
     if not lib.is_file():
         print(f"verify_berryapi_abi: {lib} not found", file=sys.stderr)
         return 2
@@ -277,6 +290,7 @@ def check(lib: Path) -> int:
 
     try:
         defined = {name for name, value in _dynamic_symbols(data) if value != 0}
+        dobby_imports = _dobby_symbols(data)
     except ValueError as error:
         print(f"verify_berryapi_abi: cannot read {lib}: {error}", file=sys.stderr)
         return 2
@@ -297,6 +311,33 @@ def check(lib: Path) -> int:
             file=sys.stderr,
         )
         return 1
+
+    # The library NEEDEDs libdobby.so, so a Dobby symbol it imports but the bundled
+    # copy does not export fails dlopen(RTLD_NOW) outright: BERRY_Version is never
+    # reached and the launcher reports the runtime as unavailable. BerryAPI's Dobby
+    # backend probes DobbyGetVersion(), which older vendored Dobby builds omitted.
+    if dobby_imports:
+        if not dobby.is_file():
+            print(f"verify_berryapi_abi: {dobby} not found, but {lib.name} imports "
+                  f"{', '.join(dobby_imports)}", file=sys.stderr)
+            return 2
+        try:
+            dobby_defined = {name for name, value in _dynamic_symbols(dobby.read_bytes())
+                             if value != 0}
+        except ValueError as error:
+            print(f"verify_berryapi_abi: cannot read {dobby}: {error}", file=sys.stderr)
+            return 2
+        absent = [n for n in dobby_imports if n not in dobby_defined]
+        if absent:
+            print(
+                f"verify_berryapi_abi: {lib.name} imports {', '.join(absent)} from libdobby.so, "
+                f"which does not export {'them' if len(absent) > 1 else 'it'}. dlopen(RTLD_NOW) "
+                f"would fail before any BERRY_* symbol is reached. Rebuild libdobby.so from the "
+                f"vendored Dobby with the DobbyGetVersion export "
+                f"(docs/patches/dobby-get-version.patch) and replace {dobby}.",
+                file=sys.stderr,
+            )
+            return 1
 
     # Pin every ABI number the sweetloader compares against. A function whose
     # prologue does not decode is left unpinned rather than failed, so a compiler
@@ -323,14 +364,17 @@ def check(lib: Path) -> int:
 
     note = (f"{pinned}/{len(ABI_CONSTANTS)} ABI constants pinned" if pinned
             else "ABI constants not pinned (prologue shape)")
+    dobby_note = (f", {len(dobby_imports)} Dobby imports resolved" if dobby_imports else "")
     print(f"verify_berryapi_abi: OK ({lib.name}, {len(defined)} defined dynamic symbols, "
-          f"all {sum(len(v) for v in REQUIRED_SYMBOLS.values())} required present, {note})")
+          f"all {sum(len(v) for v in REQUIRED_SYMBOLS.values())} required present, {note}"
+          f"{dobby_note})")
     return 0
 
 
 def main(argv: list[str]) -> int:
     lib = Path(argv[1]) if len(argv) > 1 else DEFAULT_LIB
-    return check(lib)
+    dobby = Path(argv[2]) if len(argv) > 2 else DEFAULT_DOBBY
+    return check(lib, dobby)
 
 
 if __name__ == "__main__":

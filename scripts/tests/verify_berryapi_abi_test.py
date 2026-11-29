@@ -8,6 +8,7 @@ must reject a binary whose C surface is incomplete.
 """
 
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -37,7 +38,6 @@ def run_tests() -> int:
 
     # 3. Renaming a required symbol in the string table makes the check fail, which
     #    is the regression this verifier exists to catch.
-    import tempfile
     broken = bytearray(data)
     needle = b"BERRY_SetWorldSeam\x00"
     at = bytes(broken).find(needle)
@@ -63,6 +63,31 @@ def run_tests() -> int:
         "BERRY_Inject returns int; the sweetloader must not resolve it as bool"
     assert "using IsAttachedFn = int (*)();" in bridge, \
         "BERRY_IsAttached returns int; the sweetloader must not resolve it as bool"
+
+    # 6. libBerryAPI.so NEEDEDs libdobby.so, so every Dobby symbol it imports must be
+    #    exported by the bundled copy. DobbyGetVersion is the one an older vendored
+    #    Dobby build omitted, which makes dlopen(RTLD_NOW) fail before BERRY_Version
+    #    is reached. Pin the dependency, and pin that the verifier rejects a libdobby
+    #    that lost the symbol.
+    dobby = v.DEFAULT_DOBBY
+    assert dobby.is_file(), f"bundled Dobby library missing: {dobby}"
+    dobby_data = dobby.read_bytes()
+    dobby_defined = {name for name, value in v._dynamic_symbols(dobby_data) if value != 0}
+    assert "DobbyGetVersion" in dobby_defined, \
+        "the bundled libdobby.so must export DobbyGetVersion (BerryAPI imports it)"
+    for name in v._dobby_symbols(data):
+        assert name in dobby_defined, f"libdobby.so does not export {name}"
+
+    broken_dobby = bytearray(dobby_data)
+    needle = b"DobbyGetVersion\x00"
+    at = bytes(broken_dobby).find(needle)
+    assert at != -1, "could not locate DobbyGetVersion in libdobby.so for the negative case"
+    broken_dobby[at:at + len(needle)] = b"DobbyGetVersioX\x00"  # same length, one char changed
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "libdobby.so"
+        path.write_bytes(broken_dobby)
+        assert v.check(lib, path) == 1, \
+            "a libdobby.so missing an imported symbol must be rejected"
 
     print("verify_berryapi_abi_test: OK")
     return 0

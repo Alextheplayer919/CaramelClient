@@ -1,0 +1,31 @@
+diff --git a/third_party/Dobby/CMakeLists.txt b/third_party/Dobby/CMakeLists.txt
+index 5328d18..23b246a 100644
+--- a/third_party/Dobby/CMakeLists.txt
++++ b/third_party/Dobby/CMakeLists.txt
+@@ -162,6 +162,7 @@ set(dobby.SOURCE_FILE_LIST ${dobby.SOURCE_FILE_LIST}
+ 
+   # main
+   source/dobby.cpp
++  source/DobbyGetVersion.cpp
+   )
+ 
+ 
+diff --git a/third_party/Dobby/source/DobbyGetVersion.cpp b/third_party/Dobby/source/DobbyGetVersion.cpp
+new file mode 100644
+index 0000000..1412c4c
+--- /dev/null
++++ b/third_party/Dobby/source/DobbyGetVersion.cpp
+@@ -0,0 +1,13 @@
++#include "dobby.h"
++#include "dobby/common.h"
++
++#ifndef __DOBBY_BUILD_VERSION__
++#define __DOBBY_BUILD_VERSION__ "Dobby"
++#endif
++
++// Declared in include/dobby.h but absent from this vendored snapshot's sources.
++// BerryAPI's Dobby backend probes it before installing a hook, so the library
++// must export it or libBerryAPI.so fails to load under RTLD_NOW.
++PUBLIC const char *DobbyGetVersion() {
++  return __DOBBY_BUILD_VERSION__;
++}
