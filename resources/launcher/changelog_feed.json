@@ -1,93 +1,93 @@
 {
-  "schemaVersion": 1,
-  "newest": {
-    "version": "BETA10",
-    "headline": "The launcher that fits your screen",
-    "items": [
-      "Every news post has its own banner art now, and announcements sit at the top of the tab.",
-      "The home screen scales to the window it is in: no buttons on the art, no clipped news card.",
-      "CurseForge lists Bedrock content before you search, with each project's own picture.",
-      "XAPK and zip packages install, and the import shows its progress.",
-      "Friend requests show up, and friends who run Caramel wear the badge.",
-      "This build updates over the last one instead of asking you to delete it first."
-    ],
-    "banner": "beta10"
+ "schemaVersion": 1,
+ "newest": {
+  "version": "BETA11",
+  "headline": "The sign-in stops lying to itself",
+  "items": [
+   "A refreshed Microsoft token actually reaches the game now; before, the re-export silently never ran.",
+   "The client tells Xbox the version you launched instead of always saying 1.21.110.",
+   "1.26.60's own PlayFab and MAE libraries win over the launcher's older bundled copies.",
+   "The Mod Menu opens on versions newer than the rule pack, and says which modules still need one.",
+   "mods_config.json survives a crash, replay trims start at the right frame, and a 32-character Android ID stops crashing device info.",
+   "The CurseForge key is out of the source and the launcher stops forwarding other apps' intents."
+  ],
+  "banner": "beta11"
+ },
+ "upcoming": {
+  "headline": "What is being worked on next",
+  "items": [
+   {
+    "text": "Proving the 1.26.60 sign-in hand-off on a real device, which is the only way to close it out."
+   },
+   {
+    "text": "A rule pack for 1.26.51 to 1.26.70, so the byte-pattern modules come back on current builds."
+   },
+   {
+    "text": "The replay recorder capturing the full world from BerryAPI's native world feed, not only the local player and voice peers."
+   }
+  ],
+  "banner": "berryapi"
+ },
+ "sneakPeeks": [
+  {
+   "caption": "here comes the updatess",
+   "image": "peek_01.png",
+   "source": "discord",
+   "messageId": "1567425051811250208"
   },
-  "upcoming": {
-    "headline": "What is being worked on next",
-    "items": [
-      {
-        "text": "The sign-in hand-off for Bedrock 1.26.60, which still needs a real phone and a real Microsoft account to confirm."
-      },
-      {
-        "text": "The replay recorder capturing the full world from BerryAPI's native world feed, not only the local player and voice peers."
-      },
-      {
-        "text": "BerryAPI's encrypted voice system, replacing the launcher's own relay settings."
-      }
-    ],
-    "banner": "berryapi"
+  {
+   "caption": "here comes the updatess",
+   "image": "peek_02.png",
+   "source": "discord",
+   "messageId": "1567425051811250208"
   },
-  "sneakPeeks": [
-    {
-      "caption": "here comes the updatess",
-      "image": "peek_01.png",
-      "source": "discord",
-      "messageId": "1567425051811250208"
-    },
-    {
-      "caption": "here comes the updatess",
-      "image": "peek_02.png",
-      "source": "discord",
-      "messageId": "1567425051811250208"
-    },
-    {
-      "caption": "here comes the updatess",
-      "image": "peek_03.png",
-      "source": "discord",
-      "messageId": "1567425051811250208"
-    },
-    {
-      "caption": "here comes the updatess",
-      "image": "peek_04.png",
-      "source": "discord",
-      "messageId": "1567425051811250208"
-    },
-    {
-      "caption": "here comes the updatess",
-      "image": "peek_05.png",
-      "source": "discord",
-      "messageId": "1567425051811250208"
-    },
-    {
-      "caption": "Launch loading screen",
-      "image": "peek_06.png",
-      "source": "discord",
-      "messageId": "1567322568522989642"
-    },
-    {
-      "caption": "in game loading screen",
-      "image": "peek_07.png",
-      "source": "discord",
-      "messageId": "1566285056174063626"
-    },
-    {
-      "caption": "UI REVAMP, RADIAL WHEEL ADDED FROM BLUEBERRY CLIENT, 3D PREVIEW FIX",
-      "image": "peek_08.png",
-      "source": "discord",
-      "messageId": "1559710634227011614"
-    },
-    {
-      "caption": "UI REVAMP, RADIAL WHEEL ADDED FROM BLUEBERRY CLIENT, 3D PREVIEW FIX",
-      "image": "peek_09.png",
-      "source": "discord",
-      "messageId": "1559710634227011614"
-    },
-    {
-      "caption": "UI REVAMP, RADIAL WHEEL ADDED FROM BLUEBERRY CLIENT, 3D PREVIEW FIX",
-      "image": "peek_10.png",
-      "source": "discord",
-      "messageId": "1559710634227011614"
-    }
-  ]
+  {
+   "caption": "here comes the updatess",
+   "image": "peek_03.png",
+   "source": "discord",
+   "messageId": "1567425051811250208"
+  },
+  {
+   "caption": "here comes the updatess",
+   "image": "peek_04.png",
+   "source": "discord",
+   "messageId": "1567425051811250208"
+  },
+  {
+   "caption": "here comes the updatess",
+   "image": "peek_05.png",
+   "source": "discord",
+   "messageId": "1567425051811250208"
+  },
+  {
+   "caption": "Launch loading screen",
+   "image": "peek_06.png",
+   "source": "discord",
+   "messageId": "1567322568522989642"
+  },
+  {
+   "caption": "in game loading screen",
+   "image": "peek_07.png",
+   "source": "discord",
+   "messageId": "1566285056174063626"
+  },
+  {
+   "caption": "UI REVAMP, RADIAL WHEEL ADDED FROM BLUEBERRY CLIENT, 3D PREVIEW FIX",
+   "image": "peek_08.png",
+   "source": "discord",
+   "messageId": "1559710634227011614"
+  },
+  {
+   "caption": "UI REVAMP, RADIAL WHEEL ADDED FROM BLUEBERRY CLIENT, 3D PREVIEW FIX",
+   "image": "peek_09.png",
+   "source": "discord",
+   "messageId": "1559710634227011614"
+  },
+  {
+   "caption": "UI REVAMP, RADIAL WHEEL ADDED FROM BLUEBERRY CLIENT, 3D PREVIEW FIX",
+   "image": "peek_10.png",
+   "source": "discord",
+   "messageId": "1559710634227011614"
+  }
+ ]
 }

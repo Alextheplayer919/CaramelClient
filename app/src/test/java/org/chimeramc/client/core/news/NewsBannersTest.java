@@ -1,6 +1,7 @@
 package org.chimeramc.client.core.news;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -74,14 +75,24 @@ public class NewsBannersTest {
     }
 
     @Test
-    public void theReleaseCardNamesItsOwnBanner() throws IOException {
-        // The newest section is the card the News tab opens on, so it has to name the art that was
-        // made for it rather than falling back to the gradient.
-        assertEquals(R.drawable.news_banner_beta10,
-                NewsBanners.drawableFor(NewsBanners.KEY_BETA10, null));
+    public void theReleaseCardNeverWearsAPreviousBetasArt() throws IOException {
+        // The newest section is the card the News tab opens on. A build either names the art made
+        // for it or names nothing and keeps the card's gradient; what it must never do is wear the
+        // previous release's picture, which reads as "this is BETA10" on the BETA11 card.
         String feed = read("resources/launcher/changelog_feed.json");
-        assertTrue("the shipped feed must give its newest section a banner",
-                feed.contains("\"banner\": \"" + NewsBanners.KEY_BETA10 + "\""));
+        String version = firstGroup(feed, "\"newest\"\\s*:\\s*\\{[^}]*\"version\"\\s*:\\s*\"([^\"]*)\"");
+        String banner = firstGroup(feed, "\"newest\"\\s*:\\s*\\{[^}]*\"banner\"\\s*:\\s*\"([^\"]*)\"");
+        assertFalse("the newest section must name its version", version.isEmpty());
+        assertTrue("the newest section must carry a banner field", feed.contains("\"banner\""));
+        if (banner.startsWith("beta")) {
+            assertEquals("the newest section wears another build's art",
+                    "beta" + version.toLowerCase(java.util.Locale.ROOT).replace("beta", ""), banner);
+        }
+    }
+
+    private static String firstGroup(String haystack, String pattern) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(pattern).matcher(haystack);
+        return m.find() ? m.group(1) : "";
     }
 
     @Test

@@ -1,225 +1,143 @@
 {
-  "schemaVersion": 1,
-  "releasedAt": "2026-11-28T00:00:00Z",
-  "supportUntil": "2027-05-28T00:00:00Z",
-  "headline": "CaramelClient BETA10 - the launcher that fits your screen",
-  "summary": "This one was mostly me staring at the home screen until it stopped fighting itself. The buttons no longer sit on top of the art, the news column scrolls instead of getting chopped, and the whole launcher now scales to whatever window it is in instead of pretending every phone is 360dp wide. On top of that: real banner art on every news post, a badge that shows who else runs Caramel, a CurseForge tab that actually lists things before you type, XAPK and zip imports, friend requests that show up, and an install that updates over the old version instead of making you delete it first.",
-  "sections": [
+ "schemaVersion": 1,
+ "releasedAt": "2026-11-28T20:00:00Z",
+ "supportUntil": "2027-05-28T00:00:00Z",
+ "headline": "CaramelClient BETA11 - the sign-in stops lying to itself",
+ "summary": "Most of this beta is stuff that was quietly wrong in places you cannot see from the home screen. The one that matters: when your Microsoft token refreshed, the launcher updated its own copy and never told the game, so the game kept using the old one until it ran out. Fixed. Also fixed: the launcher told Xbox it was a 1.21 client no matter which version you launched, and it loaded its own older PlayFab libraries in front of the ones 1.26.60 ships. And the Mod Menu opens on new versions now, which it genuinely could not do before - it was waiting behind a version check that the hook drawing it never needed. What I cannot tell you is whether the \"Connecting...\" loop on 1.26.60 is gone, because that needs a real phone and a real account and I have neither. That is in Known issues, not in the hype.",
+ "sections": [
+  {
+   "title": "Newer game versions",
+   "kind": "added",
+   "items": [
     {
-      "title": "News",
-      "kind": "added",
-      "items": [
-        {
-          "text": "Emergency, urgent, Christmas, Caramel+ and BerryAPI posts each carry their own banner art instead of a gradient.",
-          "url": ""
-        },
-        {
-          "text": "A post names one of those banners, and a post that names none draws the art for how serious it is.",
-          "url": ""
-        },
-        {
-          "text": "Announcements can be published without shipping a build, and they land on your next launch.",
-          "url": ""
-        },
-        {
-          "text": "Announcements sit at the top of the tab now, so an outage notice is the first thing you see instead of the fourth.",
-          "url": ""
-        }
-      ]
+     "text": "The in-game Mod Menu opens on Bedrock builds newer than the signature-rule pack covers. The hook that draws it no longer waits behind a check it never needed.",
+     "url": ""
     },
     {
-      "title": "CurseForge",
-      "kind": "added",
-      "items": [
-        {
-          "text": "The tab lists Bedrock content before you search, in sections: All, Add-ons, Texture packs, Scripts, Worlds and Skins.",
-          "url": ""
-        },
-        {
-          "text": "Every card draws the project's own picture instead of the same CurseForge logo on everything.",
-          "url": ""
-        },
-        {
-          "text": "Each section sorts by total downloads, and the list is re-sorted on the phone so a row cannot come out in the wrong order.",
-          "url": ""
-        }
-      ]
-    },
-    {
-      "title": "Installing packages",
-      "kind": "fixed",
-      "items": [
-        {
-          "text": "XAPK and zip packages install now. Before, only a bare .apk did, and an XAPK produced an instance that refused to launch.",
-          "url": ""
-        },
-        {
-          "text": "The biggest APK in the archive becomes the base and the splits are kept, so both layouts work.",
-          "url": ""
-        },
-        {
-          "text": "The import shows a progress ring with a percentage instead of looking frozen.",
-          "url": ""
-        },
-        {
-          "text": "Archive entries that try to write outside the import folder are skipped.",
-          "url": ""
-        }
-      ]
-    },
-    {
-      "title": "Friends",
-      "kind": "fixed",
-      "items": [
-        {
-          "text": "Requests show up and are labelled. Xbox has no request object, so a follow that was not returned back is the request, and only one direction was being read.",
-          "url": ""
-        },
-        {
-          "text": "A friend who runs Caramel wears the Caramel badge next to their name.",
-          "url": ""
-        },
-        {
-          "text": "If the friend list fails to load, the last one stays on screen with the reason instead of going blank.",
-          "url": ""
-        }
-      ]
-    },
-    {
-      "title": "Sign-in",
-      "kind": "fixed",
-      "items": [
-        {
-          "text": "The exported device key is written in the alphabet the game decodes with. It was standard base64, and the game throws on the first +, / or =, so the key never loaded.",
-          "url": ""
-        },
-        {
-          "text": "The Minecraft Services token is minted when you sign in, not only on the twelve-hourly refresh, so a fresh sign-in reaches the game with it.",
-          "url": ""
-        },
-        {
-          "text": "The export log line says whether the device key was written, so a missing key is readable from logcat.",
-          "url": ""
-        }
-      ]
-    },
-    {
-      "title": "Home screen",
-      "kind": "fixed",
-      "items": [
-        {
-          "text": "The Launch button and the three tab buttons no longer draw on top of the hero art, and Screenshots is not cut off any more.",
-          "url": ""
-        },
-        {
-          "text": "The news column scrolls, so a card is not sliced at the bottom edge.",
-          "url": ""
-        },
-        {
-          "text": "The friends card fills the side column instead of squashing the promo card into a sliver.",
-          "url": ""
-        }
-      ]
-    },
-    {
-      "title": "Layout",
-      "kind": "changed",
-      "items": [
-        {
-          "text": "The window is measured in pixels and the density is scaled by a rule, so split screen and small windows stop overflowing and a tablet stops looking like a phone app stretched over glass.",
-          "url": ""
-        },
-        {
-          "text": "An ordinary 360dp-to-600dp phone is pinned at exactly 1.0, so the normal look does not change.",
-          "url": ""
-        },
-        {
-          "text": "The hero drops its art and wraps its buttons when the window is short instead of drawing them on top of each other.",
-          "url": ""
-        },
-        {
-          "text": "The two-column home layout starts at 720dp, which is where it actually fits.",
-          "url": ""
-        }
-      ]
-    },
-    {
-      "title": "In-game menu",
-      "kind": "fixed",
-      "items": [
-        {
-          "text": "The floating button opens the menu on a normal press. It used to need you to lift your finger within 200ms, so a deliberate press was neither a tap nor a drag and did nothing.",
-          "url": ""
-        },
-        {
-          "text": "The controller is installed on demand if you press the button before a session installs it.",
-          "url": ""
-        },
-        {
-          "text": "A build without the native menu says so instead of doing nothing.",
-          "url": ""
-        }
-      ]
-    },
-    {
-      "title": "Settings",
-      "kind": "fixed",
-      "items": [
-        {
-          "text": "The logcat overlay switch applies immediately instead of on the next screen resume. Its listener was handed over as a lambda, so it was garbage-collected straight away.",
-          "url": ""
-        }
-      ]
-    },
-    {
-      "title": "Updates",
-      "kind": "fixed",
-      "items": [
-        {
-          "text": "Every build shares one signing key, so an update installs over the old version instead of asking you to delete it first.",
-          "url": ""
-        },
-        {
-          "text": "If you are on the BETA9 apk you still have to uninstall once, because that one was signed with a different key. Every update after this installs straight over.",
-          "url": ""
-        }
-      ]
-    },
-    {
-      "title": "Playtime",
-      "kind": "fixed",
-      "items": [
-        {
-          "text": "A session counts as live from the moment it starts, not only when it ends, so a crash no longer loses the time.",
-          "url": ""
-        }
-      ]
-    },
-    {
-      "title": "Known issues",
-      "kind": "known",
-      "items": [
-        {
-          "text": "SweetLoader has no signature rules for Bedrock 1.26.60 yet, so the byte-pattern hooks stay off there. Most in-game modules are limited or unavailable on that version.",
-          "url": ""
-        },
-        {
-          "text": "The 26.60 sign-in export is tested in code, not yet on a phone with a real Microsoft account. If the game still sits on Signing in, it is that, and the logcat tag is XalExporter.",
-          "url": ""
-        },
-        {
-          "text": "A skin can still look like plain Steve on 1.26.60. That is the hook gap above, not the sign-in, and they are two different bugs.",
-          "url": ""
-        },
-        {
-          "text": "Replay records the local player and voice peers, not the whole world. That needs BerryAPI's native world feed.",
-          "url": ""
-        },
-        {
-          "text": "Voice chat uses the launcher's own relay. BerryAPI's encrypted voice is not wired in yet.",
-          "url": ""
-        }
-      ]
+     "text": "A module that still needs a rule pack says so on its own row, instead of failing when you tap it.",
+     "url": ""
     }
-  ]
+   ]
+  },
+  {
+   "title": "Sign-in",
+   "kind": "fixed",
+   "items": [
+    {
+     "text": "A refreshed Microsoft token now actually reaches the game. The launcher was comparing the wrong id, so the re-export silently never ran and the game kept the token that was about to expire.",
+     "url": ""
+    },
+    {
+     "text": "The client tells Xbox the version you are actually launching. It used to say 1.21.110 for every launch, 1.26.60 included.",
+     "url": ""
+    },
+    {
+     "text": "Version labels with a suffix, like 1.26.50.04_RC3, are normalised instead of being passed through as written or dropped.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "title": "Game libraries",
+   "kind": "fixed",
+   "items": [
+    {
+     "text": "1.26.60 ships its own PlayFab and MAE libraries, and the game library asks for them by name, so the launcher's older bundled copies were winning. The build's own copies load first now, and the game library loads last.",
+     "url": ""
+    },
+    {
+     "text": "libpairipcore.so is mapped instead of System.load-ed, which is what its integrity check expects.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "title": "In-game menu",
+   "kind": "fixed",
+   "items": [
+    {
+     "text": "The menu no longer answers \"cannot be used on this Minecraft version\" on every build above 1.26.50.99.",
+     "url": ""
+    },
+    {
+     "text": "Category chips filter again: they are built from the groups your mods are actually in, not five labels that matched nothing.",
+     "url": ""
+    },
+    {
+     "text": "\"Reset defaults\" was writing every setting back with the value it already had. It is now a line that says where defaults live, which is the launcher.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "title": "Under the hood",
+   "kind": "fixed",
+   "items": [
+    {
+     "text": "The patch registry, hook removal, the cached Activity reference, the cosmetic matrix and OptiFine's handler table are behind locks now. A mod thread and the launcher thread were racing on all of them.",
+     "url": ""
+    },
+    {
+     "text": "A failed engine-bridge lookup is retried instead of being remembered as a failure for the rest of the session.",
+     "url": ""
+    },
+    {
+     "text": "Replay trims start at the right frame instead of stacking the pre-roll frames at zero, and the export buffer sizes itself from the track.",
+     "url": ""
+    },
+    {
+     "text": "mods_config.json is written to a temp file and renamed, so a crash mid-write cannot quietly turn every mod back on.",
+     "url": ""
+    },
+    {
+     "text": "A 32-character Android ID no longer crashes device info. The old padding expression formatted as \"%00d\" and threw.",
+     "url": ""
+    },
+    {
+     "text": "Modrinth project ids are URL-encoded and the game-version query is real JSON, not strings glued together.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "title": "Security",
+   "kind": "changed",
+   "items": [
+    {
+     "text": "The CurseForge API key is out of the source. It is read from local.properties or CURSEFORGE_API_KEY at build time; with neither, the tab says it has no key instead of sending unauthenticated calls.",
+     "url": ""
+    },
+    {
+     "text": "The launcher no longer forwards a whole intent from another app, data URI and grant flags included. It builds an explicit one.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "title": "Known issues",
+   "kind": "known",
+   "items": [
+    {
+     "text": "Whether 1.26.60's \"Connecting...\" loop is gone is unproven. Nobody has run this build on a phone with a real Microsoft account yet. If it still loops, a logcat of the XAL/PlayFab exchange is what is needed.",
+     "url": ""
+    },
+    {
+     "text": "The byte-pattern modules (HUD, hitboxes and the rest of the byte hooks) still stop at 1.26.50.99. Newer builds get the menu, not those modules.",
+     "url": ""
+    },
+    {
+     "text": "The game's Play Integrity stub still returns a random UUID. Those tokens are signed for the game's package, so a launcher cannot supply one that would be accepted, and this build does not pretend otherwise.",
+     "url": ""
+    },
+    {
+     "text": "The CurseForge key that used to sit in build.gradle is still in older commits. It is being rotated - if you build an old version, do not reuse it.",
+     "url": ""
+    },
+    {
+     "text": "The in-app updater reads GitHub's latest release, which skips prereleases, so this beta will not offer itself. Download it from this page.",
+     "url": ""
+    }
+   ]
+  }
+ ]
 }
