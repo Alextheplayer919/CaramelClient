@@ -123,13 +123,22 @@ fun CaramelModsScreen(
             GlassButton(stringResource(R.string.caramel_open_mods_folder), onOpenFolder, icon = Icons.Rounded.Folder)
         },
     ) {
+        // The chips filter on the runtime kind the catalogue actually carries. The old
+        // Performance/Visual/Utility/Fun labels matched no field on a mod, so selecting one changed
+        // nothing — the state was written and never read by the filter.
+        val kinds = remember(state.mods) { state.mods.map { it.kind }.distinct().filter { it.isNotBlank() } }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(R.string.caramel_filter_all, R.string.caramel_filter_installed, R.string.caramel_filter_performance, R.string.caramel_filter_visual, R.string.caramel_filter_utility, R.string.caramel_filter_fun).forEachIndexed { i, t ->
-                FilterChip(stringResource(t), chip == i, { chip = i })
+            FilterChip(stringResource(R.string.caramel_filter_all), chip == 0, { chip = 0 })
+            kinds.forEachIndexed { i, kind ->
+                FilterChip(kind.replaceFirstChar { it.uppercaseChar() }, chip == i + 1, { chip = i + 1 })
             }
         }
-        val list = remember(q, state.mods) {
-            state.mods.filter { q.trim().isEmpty() || it.name.contains(q.trim(), ignoreCase = true) }
+        val selectedKind = kinds.getOrNull(chip - 1)
+        val list = remember(q, chip, state.mods) {
+            state.mods.filter {
+                (selectedKind == null || it.kind == selectedKind) &&
+                    (q.trim().isEmpty() || it.name.contains(q.trim(), ignoreCase = true))
+            }
         }
         if (list.isEmpty()) {
             EmptyState(stringResource(R.string.caramel_no_mods_title), stringResource(R.string.caramel_no_mods_body), Modifier.fillMaxSize())
@@ -139,7 +148,8 @@ fun CaramelModsScreen(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                items(list, key = { it.name }) { m ->
+                // No key: two mods may share a display name, and a duplicate key crashes the grid.
+                items(list) { m ->
                     GlassPanel(
                         Modifier.fillMaxWidth().height(218.dp)
                             .clickable(remember { MutableInteractionSource() }, null) { state.selectedMod = m },

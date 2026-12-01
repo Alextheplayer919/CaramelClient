@@ -36,6 +36,22 @@
      longer match the file and CI's `scripts/sign_sweetloader_rules.py --verify` would fail.
 - The supported route is out of band: run `tools/gen-rules --version 1.26.<build> --apk <path>` on a
   machine with the APK, re-sign with the private key, bump `revision`, regenerate the
-  `docs/sweetloader-compatibility.md` table, and refresh the bundled asset. The remote refresh
+  `docs/sweetloader-compatibility.md` table, and refresh the bundled asset.
+  The remote refresh
   (`SweetLoaderSignatureRulesManager.refreshRemoteRules`) delivers such a file to existing installs
   without an app update.
+
+### Menu/HUD entries derived for 1.26.60.04 and 1.26.62.01 (2026-12-01)
+- `tools/gen-menu-rule` derives the four `sigs` patterns and `isShowingMenuVtableIndex` from a real
+  `libminecraftpe.so`: `PauseScreenController` / `HudScreenController` are found by RTTI name (slot 0
+  destructor, slot 7 open), and the menu index is the `ClientInstance` slot whose `getScreen` thunk
+  names `"pause_screen"` (152 on 1.26.50.04 — what the shipped `.00..19` rule says — and 150 on both
+  1.26.60.04 and 1.26.62.01). It refuses to emit a pattern that does not match exactly one site.
+- The derived entries live in `resources/sweetloader/pending/menu-rules.json`, **not** in the
+  bundled file, because the bundled file is signed and the signing key is not in the repo. Landing
+  them is `tools/gen-menu-rule --merge` + `scripts/sign_sweetloader_rules.py --key`, then relaxing
+  `PreloaderRulesTest.theShippedRulesStopAtOneTwoSixFiftyNinetyNine` and regenerating the
+  compatibility table.
+- Each pattern was cross-checked against 1.26.50.04, where the shipped `.00..19` rule says which
+  four functions are right; all four land on those functions and nowhere else. Nothing was run in
+  the game, and 1.26.60.2x/1.26.60.30 are different libraries that these patterns do not describe.

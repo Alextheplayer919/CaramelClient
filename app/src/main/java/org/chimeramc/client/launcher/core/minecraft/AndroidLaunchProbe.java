@@ -58,8 +58,15 @@ public final class AndroidLaunchProbe implements LaunchProbe.Source {
             return true;
         }
         // The instance's package is the base.apk.chimera the import pipeline writes; its absence is
-        // what "game files missing" means, not a version that was never selected.
-        return new File(version.versionDir, "base.apk.chimera").exists();
+        // what "game files missing" means, not a version that was never selected. A zero-length file
+        // is what an interrupted copy leaves behind, so it counts as missing too.
+        File base = new File(version.versionDir, "base.apk.chimera");
+        return base.isFile() && base.length() > 0;
+    }
+
+    @Override
+    public boolean installedPackage() {
+        return version != null && version.isInstalled;
     }
 
     /**

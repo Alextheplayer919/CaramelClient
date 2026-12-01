@@ -134,3 +134,49 @@ fix. The index fallback stays in place for a build whose slot moves.
    `_ZTV` base.
 
 APK sizes: the arm64 builds are 313–342 MB of `libminecraftpe.so` inside ~380–790 MB APKs.
+
+## Menu/HUD rules derived for 1.26.60.04 and 1.26.62.01
+
+The gap this page opened with — "the byte signatures the menu/HUD hooks need were not captured
+here" — is closed for two builds. `tools/gen-menu-rule` derives the whole entry, and the values are
+in `resources/sweetloader/pending/menu-rules.json` because the bundled rules file is signed and the
+key is not in the repo.
+
+### How each value is pinned
+
+1. **The four functions** come from the vtable, not from a pattern guess. `PauseScreenController`
+   and `HudScreenController` are located by RTTI name; slot 0 is the complete-object destructor and
+   slot 7 the open/init path. That pairing is the one the bundled 1.26.40–1.26.50 rules already use,
+   and it is re-proved below by matching those rules' own patterns at those slots on 1.26.50.04.
+2. **`isShowingMenuVtableIndex`** is the `ClientInstance` slot whose `getScreen` thunk passes
+   `"pause_screen"` — the same string route that pinned 150 on 1.26.60.30. Measured values:
+   152 on 1.26.50.04 (which is what the bundled `.00..19` rule says), 150 on 1.26.60.04 and 150 on
+   1.26.62.01.
+3. **The patterns** are 12–16 instructions from the function entry with every immediate and branch
+   displacement masked, and the generator refuses to emit one unless it matches **exactly one** site
+   in `.text`. That is the runtime's own rule (`resolveSignatures` fails closed on ambiguity).
+
+### Cross-check against a build whose rules are already trusted
+
+Each pattern derived from 1.26.60.04 was searched in 1.26.50.04, where the bundled `.00..19` rule
+says which four functions are correct. Every one lands on the expected function and nowhere else:
+
+| Pattern | 1.26.50.04 hit | expected anchor | 1.26.60.04 | 1.26.62.01 |
+|---|---|---|---|---|
+| `pauseMenuDtorSig` | `0xa45d8f4` | `0xa45d8f4` | 1 hit | 1 hit |
+| `pauseMenuOpenSig` | `0xa45da80` | `0xa45da80` | 1 hit | 1 hit |
+| `hudScreenDtorSig` | `0xa4b6834` | `0xa4b6834` | 1 hit | 1 hit |
+| `hudScreenOpenSig` | `0xa4c3174` | `0xa4c3174` | 1 hit | 1 hit |
+
+The 1.26.60.04 and 1.26.62.01 entries carry identical patterns: the two libraries are the same size
+and the four functions are byte-identical modulo the masked immediates. They are still separate
+entries, because the ranges are what decide coverage and 1.26.60.28 is a *different* library
+(368,150,880 bytes) that these patterns do not describe.
+
+### What is still unverified
+
+- Nothing here was run in the game. The patterns are proved to identify one site per library and to
+  identify the right function, not that the hook then behaves.
+- The 1.26.60.28 / 1.26.60.30 builds are not covered by these entries. Their library differs from
+  .04 completely, so they keep the documented fail-safe until someone runs `tools/gen-menu-rule`
+  against them.

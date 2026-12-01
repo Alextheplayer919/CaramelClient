@@ -65,7 +65,32 @@ public class ImportedPackageLayoutTest {
     }
 
     @Test
-    public void theLargestApkIsTheBaseAndTheOthersStayRecognisable() throws IOException {
+    public void theBaseIsTheOneNamedBaseNotTheBiggestSplit() throws IOException {
+        // A real bundle's native-library split is bigger than its base; promoting that split to
+        // base.apk left the launcher booting an APK with no application code.
+        File root = folder.newFolder("splitbundle");
+        write(new File(root, "base.apk"), 1000);
+        write(new File(root, "split_config.arm64_v8a.apk"), 9000);
+
+        ImportedPackageLayout.normalise(root);
+
+        assertEquals(1000, new File(root, "apk/base.apk").length());
+        assertEquals(9000, new File(root, "apk/split_config.arm64_v8a.apk").length());
+    }
+
+    @Test
+    public void baseNamesOutrankSplits() {
+        assertEquals(0, ImportedPackageLayout.baseRank("base.apk"));
+        assertEquals(0, ImportedPackageLayout.baseRank("base-master.apk"));
+        assertEquals(0, ImportedPackageLayout.baseRank("com.mojang.minecraftpe.apk"));
+        assertTrue(ImportedPackageLayout.baseRank("base.apk")
+                < ImportedPackageLayout.baseRank("split_config.arm64_v8a.apk"));
+        assertTrue(ImportedPackageLayout.baseRank("minecraft.apk")
+                < ImportedPackageLayout.baseRank("split_install_pack.apk"));
+    }
+
+    @Test
+    public void anUnnamedSingleApkFallsBackToLargest() throws IOException {
         File root = folder.newFolder("splits");
         write(new File(root, "tiny.apk"), 100);
         write(new File(root, "the-real-one.apk"), 9000);
@@ -105,8 +130,11 @@ public class ImportedPackageLayoutTest {
         File renamed = zip(folder.newFile("game.bin"));
         File text = write(folder.newFile("notes.txt"), 8);
 
+        File apkm = zip(folder.newFile("bundle.apkm"));
+
         assertEquals(ImportedPackageLayout.Kind.APK, ImportedPackageLayout.detect(apk));
         assertEquals(ImportedPackageLayout.Kind.ARCHIVE, ImportedPackageLayout.detect(zip));
+        assertEquals(ImportedPackageLayout.Kind.ARCHIVE, ImportedPackageLayout.detect(apkm));
         assertEquals("a zip renamed still opens", ImportedPackageLayout.Kind.ARCHIVE,
                 ImportedPackageLayout.detect(renamed));
         assertEquals(ImportedPackageLayout.Kind.UNKNOWN, ImportedPackageLayout.detect(text));

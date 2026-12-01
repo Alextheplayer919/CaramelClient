@@ -1362,15 +1362,17 @@ public class VersionManager {
             return;
         }
 
-        File baseApk = new File(tempDir, ImportedPackageLayout.APK_DIR + "/"
-                + ImportedPackageLayout.BASE_APK);
-        saveVersionMetadata(versionId, getApkVersionName(baseApk), gameFile.length(), versionDir);
-
-        splitIntoSandbox(tempDir, versionDir, callback);
-
-        callback.onProgress(90);
-
-        createCustomVersionFromImport(versionId, versionDir);
+        try {
+            splitIntoSandbox(tempDir, versionDir, callback);
+            callback.onProgress(90);
+            createCustomVersionFromImport(versionId, versionDir, gameFile.getName());
+        } catch (IOException | RuntimeException e) {
+            // A copy that fails halfway (ENOSPC, a provider that went away) used to leave a
+            // half-populated instance directory that listed and could not launch.
+            deleteDir(versionDir);
+            deleteDir(tempDir);
+            throw e;
+        }
 
         callback.onProgress(100);
         callback.onSuccess(versionId);
@@ -1379,7 +1381,8 @@ public class VersionManager {
     }
 
 
-    private void splitIntoSandbox(File sourceDir, File versionDir, VersionCallback callback) {
+    private void splitIntoSandbox(File sourceDir, File versionDir, VersionCallback callback)
+            throws IOException {
         // Create sandboxed directory structure
         File apkDir = new File(versionDir, "apk");
         File obbDir = new File(versionDir, "obb");
@@ -1412,15 +1415,7 @@ public class VersionManager {
         callback.onProgress(70);
     }
 
-    private void saveVersionMetadata(String versionId, String versionName, long fileSize, File versionDir) {
-        SharedPreferences.Editor editor = prefs.edit();
-        editor.putString("imported_version_" + versionId + "_name", versionName);
-        editor.putLong("imported_version_" + versionId + "_size", fileSize);
-        editor.putString("imported_version_" + versionId + "_path", versionDir.getAbsolutePath());
-        editor.apply();
-    }
-
-    private void moveDirectory(File source, File dest) {
+    private void moveDirectory(File source, File dest) throws IOException {
         if (source.isDirectory()) {
             File[] files = source.listFiles();
             if (files != null) {
@@ -1429,14 +1424,23 @@ public class VersionManager {
                         moveDirectory(file, new File(dest, file.getName()));
                     } else {
                         copyFile(file, new File(dest, file.getName()));
-                        file.delete();
+                        if (!file.delete()) {
+                            throw new IOException("could not remove the staged copy " + file.getName());
+                        }
                     }
                 }
             }
         }
     }
 
-    private void copyFile(File source, File dest) {
+    /**
+     * Copies {@code source} to {@code dest}, failing rather than logging.
+     *
+     * <p>The importer used to swallow {@link IOException} and still report success, so an import
+     * that ran out of space (ENOSPC on a split or the base APK) produced an instance that listed
+     * and refused to launch. A failed copy is a failed import.
+     */
+    private void copyFile(File source, File dest) throws IOException {
         try (FileInputStream fis = new FileInputStream(source);
              FileOutputStream fos = new FileOutputStream(dest)) {
             byte[] buffer = new byte[BUFFER_SIZE];
@@ -1444,23 +1448,29 @@ public class VersionManager {
             while ((len = fis.read(buffer)) > 0) {
                 fos.write(buffer, 0, len);
             }
-        } catch (IOException e) {
-            AppLog.warn(TAG, "Copying " + source.getName() + " failed", e);
         }
     }
 
-    private void createCustomVersionFromImport(String versionId, File versionDir) {
-        // Create a GameVersion entry for the imported version
-        String versionName = prefs.getString("imported_version_" + versionId + "_name", "Imported Version");
-        long fileSize = prefs.getLong("imported_version_" + versionId + "_size", 0);
-        
-        // Copy APK to expected location
-        File apkSource = new File(versionDir, "apk/base.apk");
-        if (apkSource.exists()) {
-            File apkDest = new File(versionDir, "base.apk.chimera");
-            copyFile(apkSource, apkDest);
+    private void createCustomVersionFromImport(String versionId, File versionDir, String pickedName)
+            throws IOException {
+        ImportedInstallLayout.Result layout =
+                ImportedInstallLayout.install(new File(versionDir, "apk"), versionDir);
+        if (!layout.base.isFile() || layout.base.length() == 0) {
+            throw new IOException("the imported package has no base APK");
         }
-        
+
+        // The profile store is what getGameVersion() reads. The old SharedPreferences keys were
+        // never read back, so an imported row fell back to its UUID folder name.
+        String versionName = getApkVersionName(layout.base);
+        metadataStore.update(
+                LauncherStorage.getProfileMetadataDir(context, versionId),
+                VersionProfileMetadataStore.Defaults.custom(versionId, versionName),
+                metadata -> {
+                    metadata.versionName = versionName;
+                    metadata.displayName =
+                            ImportedInstallLayout.displayNameFor(pickedName, versionName);
+                });
+
         // Reload versions to include the new one
         loadAllVersions();
     }

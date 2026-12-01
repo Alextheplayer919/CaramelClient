@@ -20,6 +20,7 @@ public class LaunchProbeTest {
         boolean selected = true;
         boolean filesPresent = true;
         boolean installedUnreadable;
+        boolean installedPackage = true;
         boolean abiIncompatible;
         boolean stale;
         boolean rulesCover = true;
@@ -38,6 +39,7 @@ public class LaunchProbeTest {
         @Override public boolean versionSelected() { maybeThrow("versionSelected"); return selected; }
         @Override public boolean gameFilesPresent() { maybeThrow("gameFilesPresent"); return filesPresent; }
         @Override public boolean installedPackageUnreadable() { maybeThrow("installedPackageUnreadable"); return installedUnreadable; }
+        @Override public boolean installedPackage() { maybeThrow("installedPackage"); return installedPackage; }
         @Override public boolean abiIncompatible() { maybeThrow("abiIncompatible"); return abiIncompatible; }
         @Override public boolean extractionStale() { maybeThrow("extractionStale"); return stale; }
         @Override public boolean signatureRulesCoverBuild() { maybeThrow("signatureRulesCoverBuild"); return rulesCover; }
@@ -54,6 +56,7 @@ public class LaunchProbeTest {
         assertTrue(facts.versionSelected);
         assertTrue(facts.gameFilesPresent);
         assertFalse(facts.installedPackageUnreadable);
+        assertTrue(facts.installedPackage);
         assertFalse(facts.abiIncompatible);
         assertFalse(facts.extractionStale);
         assertTrue(facts.signatureRulesCoverBuild);
@@ -115,6 +118,7 @@ public class LaunchProbeTest {
             @Override public boolean versionSelected() { return true; }
             @Override public boolean gameFilesPresent() { return true; }
             @Override public boolean installedPackageUnreadable() { return false; }
+            @Override public boolean installedPackage() { return true; }
             @Override public boolean abiIncompatible() { throw new NoSuchMethodError("readAllBytes"); }
             @Override public boolean extractionStale() { return false; }
             @Override public boolean signatureRulesCoverBuild() { return true; }

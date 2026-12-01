@@ -1,0 +1,438 @@
+#!/usr/bin/env python3
+"""gen-menu-rule — derive the pause-menu/HUD signature rule for one Bedrock build.
+
+The sweetloader's menu and HUD hooks resolve four functions by byte pattern
+(`pauseMenuDtorSig`, `pauseMenuOpenSig`, `hudScreenDtorSig`, `hudScreenOpenSig`) and one
+`ClientInstance` vtable slot (`isShowingMenuVtableIndex`). Every Bedrock relink moves them, so each
+build family needs its own entry in `resources/sweetloader/sweetloader_signature_rules_source.json`.
+
+This script derives that entry from the real library and refuses to print anything it could not
+pin down:
+
+    1. read the ELF (`.data.rel.ro` is zero in the file, so `R_AARCH64_RELATIVE` relocations are
+       applied first — vtable slots are relocation addends, not stored bytes);
+    2. find `PauseScreenController` / `HudScreenController` by their RTTI names and take slot 0
+       (the destructor) and slot 7 (the open/init path);
+    3. find the `ClientInstance` slot whose `getScreen` thunk names `"pause_screen"` — that index is
+       what the client calls `isShowingMenu`;
+    4. emit 12-instruction patterns with every immediate and branch displacement masked, then
+       *prove* each pattern matches exactly one site in this library. An ambiguous or absent
+       pattern is a error, not a guess: the runtime fails closed on ambiguity, so a pattern that
+       matches twice would turn the hook off silently.
+
+Usage
+-----
+    tools/gen-menu-rule --so lib/arm64-v8a/libminecraftpe.so --version 1.26.60.04
+    tools/gen-menu-rule --apk minecraft-26-60.apk --version 1.26.60.04 --merge
+    tools/gen-menu-rule --so ... --version ... --dry-run
+
+`--merge` writes the entry into the bundled rules file and bumps `revision`. It does **not** sign
+the file: run `scripts/sign_sweetloader_rules.py --key <private.pem>` afterwards, or CI's
+`--verify` step and `SweetLoaderRulesSignatureTest` will reject the pair.
+
+Requires `capstone` (dev toolchain) for the mask decisions; a missing one is reported, never
+silently skipped.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import struct
+import sys
+import zipfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
+DEFAULT_RULES = os.path.join(REPO, "resources", "sweetloader",
+                             "sweetloader_signature_rules_source.json")
+NATIVE_LIB_PATH = "lib/arm64-v8a/libminecraftpe.so"
+
+# Slot 0 is the complete-object destructor and slot 7 the open/init path in both screen
+# controllers; the pairing was pinned against 1.26.40-1.26.62 and is what the bundled rules use.
+DTOR_SLOT = 0
+OPEN_SLOT = 7
+PAUSE_SCREEN = "pause_screen"
+PLAYER_RENDER_SLOT = 17
+SIGNATURE_INSTRUCTIONS = 12
+# A pattern that matches more than once is refused; lengthening it is the fix.
+MAX_SIGNATURE_INSTRUCTIONS = 24
+
+VERSION_RE = re.compile(r"^\d+(\.\d+){1,3}$")
+
+
+def version_key(version):
+    """Sort key for a dotted version; missing components read as zero."""
+    parts = [int(p) for p in str(version).split(".") if p != ""]
+    return tuple(parts + [0] * (4 - len(parts)))[:4]
+
+
+def merge_rule(doc, entry):
+    """Insert or replace an entry by its (min, max) pair and bump the revision.
+
+    Idempotent, so re-deriving a build replaces its entry instead of leaving a duplicate whose
+    stale signature could win the match.
+    """
+    rules = list(doc.get("rules") or [])
+    key = (entry.get("min"), entry.get("max"))
+    kept = [r for r in rules if (r.get("min"), r.get("max")) != key]
+    kept.append(entry)
+    kept.sort(key=lambda r: (version_key(r.get("min") or "0"), version_key(r.get("max") or "0")))
+    out = dict(doc)
+    out["rules"] = kept
+    out["revision"] = int(doc.get("revision") or 0) + 1
+    return out
+
+
+def has_derived_content(entry):
+    """Whether the entry carries something a hook can use."""
+    if not entry:
+        return False
+    if entry.get("isShowingMenuVtableIndex") is None:
+        return False
+    sigs = entry.get("sigs") or {}
+    return all(sigs.get(k) for k in ("pauseMenuDtorSig", "pauseMenuOpenSig",
+                                     "hudScreenDtorSig", "hudScreenOpenSig"))
+
+
+def instruction_mask(mnemonic, op_str, word):
+    """Byte-level mask for one instruction: '??' where an address or displacement lives.
+
+    Only whole bytes can be wildcarded, and the rule file stores bytes, so the choice is which
+    bytes carry a value a relink changes. Branches and ADRP are masked whole (a page or a
+    displacement rarely survives a relink); every other instruction keeps its opcode and register
+    bytes and masks the immediate, which is where field offsets live.
+    """
+    mask = ["%02X" % b for b in word]
+    if mnemonic in ("bl", "b", "cbz", "cbnz", "tbz", "tbnz"):
+        # The displacement is the low 26 (or 19) bits; the top byte is the opcode and stays.
+        mask[0] = mask[1] = mask[2] = "??"
+        return mask
+    if mnemonic in ("adrp", "adr"):
+        # immhi spans the top of byte 0 and all of bytes 1-2, immlo sits in byte 3, so no whole-byte
+        # choice keeps the opcode; the instruction is masked entirely.
+        return ["??"] * 4
+    if "#" in op_str:
+        mask[1] = mask[2] = "??"
+    return mask
+
+
+def masked_signature(ops, instructions):
+    """Join the per-instruction masks into the space-separated form the rules file uses."""
+    out = []
+    for mnemonic, op_str, word in ops[:instructions]:
+        out.extend(instruction_mask(mnemonic, op_str, word))
+    return " ".join(out)
+
+
+class AnalysisError(RuntimeError):
+    """The library did not contain something the rule needs. Never downgraded to a guess."""
+
+
+class Elf:
+    """Section table, `.data.rel.ro` relocations, and vtable walk for an arm64 shared object."""
+
+    def __init__(self, path):
+        self.path = path
+        self.f = open(path, "rb")
+        header = self.f.read(64)
+        if header[:4] != b"\x7fELF":
+            raise AnalysisError(f"{path} is not an ELF file")
+        shoff = struct.unpack_from("<Q", header, 0x28)[0]
+        shentsize = struct.unpack_from("<H", header, 0x3A)[0]
+        shnum = struct.unpack_from("<H", header, 0x3C)[0]
+        shstrndx = struct.unpack_from("<H", header, 0x3E)[0]
+        self.f.seek(shoff)
+        raw = self.f.read(shentsize * shnum)
+        sections = []
+        for i in range(shnum):
+            chunk = raw[i * shentsize:(i + 1) * shentsize]
+            (name, typ, _flags, addr, off, size, link, _info, _align, _entsize) = struct.unpack(
+                "<IIQQQQIIQQ", chunk)
+            sections.append(dict(name=name, type=typ, addr=addr, off=off, size=size, link=link))
+        names = sections[shstrndx]
+        self.f.seek(names["off"])
+        table = self.f.read(names["size"])
+
+        def name_at(offset):
+            return table[offset:table.find(b"\0", offset)].decode()
+
+        self.sections = {}
+        for section in sections:
+            section["name"] = name_at(section["name"])
+            self.sections[section["name"]] = section
+        for required in (".text", ".rodata", ".data.rel.ro"):
+            if required not in self.sections:
+                raise AnalysisError(f"{path} has no {required} section")
+
+    def read(self, addr, size):
+        for section in self.sections.values():
+            if section["type"] == 8 or not section["addr"]:
+                continue
+            start, end = section["addr"], section["addr"] + section["size"]
+            if start <= addr and addr + size <= end:
+                self.f.seek(section["off"] + (addr - start))
+                return self.f.read(size)
+        raise AnalysisError(f"{addr:#x} is not inside a mapped section")
+
+    def section_bytes(self, name):
+        section = self.sections[name]
+        self.f.seek(section["off"])
+        return self.f.read(section["size"])
+
+    def relatives(self):
+        offsets = {}
+        for section in self.sections.values():
+            if section["type"] != 4 or not section["size"]:
+                continue
+            self.f.seek(section["off"])
+            raw = self.f.read(section["size"])
+            for offset in range(0, len(raw) - 23, 24):
+                r_offset, r_info, r_addend = struct.unpack_from("<QQq", raw, offset)
+                if (r_info & 0xFFFFFFFF) == 1027:  # R_AARCH64_RELATIVE
+                    offsets[r_offset] = r_addend & 0xFFFFFFFFFFFFFFFF
+        return offsets
+
+
+def relocated_relro(elf):
+    """`.data.rel.ro` as the loader sees it, plus its base address."""
+    section = elf.sections[".data.rel.ro"]
+    buffer = bytearray(elf.section_bytes(".data.rel.ro"))
+    low, high = section["addr"], section["addr"] + section["size"]
+    for offset, addend in elf.relatives().items():
+        if low <= offset < high:
+            struct.pack_into("<Q", buffer, offset - low, addend)
+    return buffer, section["addr"]
+
+
+def rtti_name_at(elf, addr):
+    try:
+        raw = elf.read(addr, 128)
+    except AnalysisError:
+        return None
+    match = re.match(rb"\d+([A-Za-z_][A-Za-z0-9_]*)", raw)
+    return match.group(1).decode() if match else None
+
+
+def vtables(elf, relro, base):
+    """Yield (typeinfo name, [slot addresses]) for every primary vtable in `.data.rel.ro`."""
+    count = len(relro) // 8
+    words = struct.unpack("<%dQ" % count, bytes(relro[:count * 8]))
+    relro_lo, relro_hi = base, base + len(relro)
+    text = elf.sections[".text"]
+    text_lo, text_hi = text["addr"], text["addr"] + text["size"]
+    rodata = elf.sections[".rodata"]
+    ro_lo, ro_hi = rodata["addr"], rodata["addr"] + rodata["size"]
+    for i in range(count - 2):
+        if words[i] != 0:
+            continue  # offset-to-top: only a primary vtable starts at 0
+        typeinfo = words[i + 1]
+        if not relro_lo <= typeinfo < relro_hi:
+            continue
+        name_slot = (typeinfo + 8 - base) // 8
+        if name_slot + 1 >= count:
+            continue
+        name_addr = words[name_slot]
+        if not ro_lo <= name_addr < ro_hi:
+            continue
+        name = rtti_name_at(elf, name_addr)
+        if not name:
+            continue
+        slots = []
+        j = i + 2
+        while j < count and (text_lo <= words[j] < text_hi or words[j] == 0):
+            slots.append(words[j])
+            j += 1
+        if slots:
+            yield name, slots
+
+
+def disassemble(elf, addr, count):
+    import capstone  # local import so --help works without the dev dependency
+
+    decoder = capstone.Cs(capstone.CS_ARCH_ARM64, capstone.CS_MODE_ARM)
+    code = elf.read(addr, count * 4)
+    out = []
+    for index, instruction in enumerate(decoder.disasm(code, addr)):
+        if index >= count:
+            break
+        word = code[index * 4:(index + 1) * 4]
+        out.append((instruction.mnemonic, instruction.op_str, word))
+    return out
+
+
+def pattern_regex(signature):
+    parts = []
+    for token in signature.split():
+        parts.append(b"." if token in ("?", "??") else re.escape(bytes([int(token, 16)])))
+    return re.compile(b"".join(parts), re.S)
+
+
+def resolve(el, signature):
+    """Every `.text` address matching the pattern. The runtime refuses anything but one."""
+    text = el.sections[".text"]
+    return [text["addr"] + m.start() for m in pattern_regex(signature).finditer(el.section_bytes(".text"))]
+
+
+def unique_signature(el, addr):
+    """A pattern anchored at `addr` that matches exactly once, or AnalysisError."""
+    for instructions in range(SIGNATURE_INSTRUCTIONS, MAX_SIGNATURE_INSTRUCTIONS + 1):
+        signature = masked_signature(disassemble(el, addr, instructions), instructions)
+        hits = resolve(el, signature)
+        if hits == [addr]:
+            return signature
+        if not hits:
+            raise AnalysisError(
+                f"the pattern at {addr:#x} matches nothing, which cannot happen; refusing to "
+                f"emit it")
+        if len(hits) > 1 and instructions == MAX_SIGNATURE_INSTRUCTIONS:
+            raise AnalysisError(
+                f"the pattern for {addr:#x} is ambiguous after {instructions} instructions "
+                f"({len(hits)} sites: {', '.join(hex(h) for h in hits[:4])}); this rule would "
+                f"never resolve")
+    raise AnalysisError(f"no unique pattern for {addr:#x}")
+
+
+def get_screen_thunk_string(el, addr):
+    """The screen name a `getScreen` thunk passes, or None.
+
+    The thunk is three instructions — `adrp x1, page; add x1, x1, #off; mov w2, #len` — followed by
+    a branch to the shared `getScreen(std::string_view)` helper. Reading the string is what pins a
+    slot's meaning without a symbol table.
+    """
+    ops = disassemble(el, addr, 3)
+    if len(ops) < 2 or ops[0][0] != "adrp" or ops[1][0] != "add":
+        return None
+    match = re.match(r"x1, x1, #(0x[0-9a-f]+)", ops[1][1])
+    if not match:
+        return None
+    page = int(ops[0][1].split("#")[1], 16)
+    try:
+        raw = el.read(page + int(match.group(1), 16), 48)
+    except AnalysisError:
+        return None
+    name = raw.split(b"\0")[0]
+    if not name or not all(32 <= byte < 127 for byte in name):
+        return None
+    return name.decode()
+
+
+def verify_embedded_version(el, version):
+    """Refuse to label an entry with a version the library does not report.
+
+    The rule's range decides which builds get these addresses, so a mistyped `--version` would
+    hand 1.26.60's patterns to a build that never matched them. The library carries its own version
+    as a `1.x.y.z` string in `.rodata`; if that string is absent or different, the label is wrong.
+    """
+    found = sorted({m.group(0).decode()
+                    for m in re.finditer(rb"1\.\d+\.\d+\.\d+", el.section_bytes(".rodata"))})
+    if version in found:
+        return
+    if len(found) == 1:
+        raise AnalysisError(f"the library reports {found[0]!r}, not {version!r}")
+    raise AnalysisError(
+        f"{version!r} is not the library's version (found: {', '.join(found[:6]) or 'nothing'})")
+
+
+def require_vtable(el, relro, base, type_name):
+    for name, slots in vtables(el, relro, base):
+        if name == type_name:
+            return slots
+    raise AnalysisError(f"no vtable with RTTI name {type_name!r} in this library")
+
+
+def derive_entry(el, version):
+    """The full rules entry for one library, or AnalysisError naming the missing seam."""
+    if not VERSION_RE.match(version):
+        raise AnalysisError(f"{version!r} is not a dotted version")
+    verify_embedded_version(el, version)
+    relro, base = relocated_relro(el)
+    pause = require_vtable(el, relro, base, "PauseScreenController")
+    hud = require_vtable(el, relro, base, "HudScreenController")
+    client = require_vtable(el, relro, base, "ClientInstance")
+    renderer = require_vtable(el, relro, base, "LivePlayerRenderer")
+    if len(renderer) <= PLAYER_RENDER_SLOT:
+        raise AnalysisError("LivePlayerRenderer has no slot 17 in this build")
+
+    screen_slot = None
+    for index, slot in enumerate(client):
+        if get_screen_thunk_string(el, slot) == PAUSE_SCREEN:
+            screen_slot = index
+            break
+    if screen_slot is None:
+        raise AnalysisError(
+            f'no ClientInstance slot names "{PAUSE_SCREEN}"; the isShowingMenu index cannot be '
+            f"derived for this build")
+
+    entry = {
+        "min": version,
+        "max": version,
+        "isShowingMenuVtableIndex": screen_slot,
+        "playerRenderVtableIndex": PLAYER_RENDER_SLOT,
+        "sigs": {
+            "pauseMenuDtorSig": unique_signature(el, pause[DTOR_SLOT]),
+            "pauseMenuOpenSig": unique_signature(el, pause[OPEN_SLOT]),
+            "hudScreenDtorSig": unique_signature(el, hud[DTOR_SLOT]),
+            "hudScreenOpenSig": unique_signature(el, hud[OPEN_SLOT]),
+        },
+    }
+    if not has_derived_content(entry):
+        raise AnalysisError("the derived entry carries nothing a hook can use")
+    return entry
+
+
+def extract_library(apk_path, dest_dir):
+    with zipfile.ZipFile(apk_path) as archive:
+        if NATIVE_LIB_PATH not in archive.namelist():
+            raise AnalysisError(f"{apk_path} carries no {NATIVE_LIB_PATH} (a 32-bit APK?)")
+        archive.extract(NATIVE_LIB_PATH, dest_dir)
+    return os.path.join(dest_dir, NATIVE_LIB_PATH)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--so", help="path to lib/arm64-v8a/libminecraftpe.so")
+    source.add_argument("--apk", help="path to an APK containing the arm64 library")
+    parser.add_argument("--version", required=True,
+                        help="the build's version, exactly as the library reports it (1.26.60.04)")
+    parser.add_argument("--rules", default=DEFAULT_RULES, help="rules file to merge into")
+    parser.add_argument("--merge", action="store_true", help="write the entry into --rules")
+    parser.add_argument("--dry-run", action="store_true", help="print the entry and stop")
+    args = parser.parse_args(argv)
+
+    try:
+        import tempfile
+        if args.so:
+            lib_path = args.so
+        else:
+            lib_path = extract_library(args.apk, tempfile.mkdtemp(prefix="gen-menu-rule-"))
+        entry = derive_entry(Elf(lib_path), args.version)
+    except AnalysisError as error:
+        print(f"gen-menu-rule: {error}", file=sys.stderr)
+        return 1
+    except ImportError:
+        print("gen-menu-rule: capstone is required (python3 -m pip install capstone)",
+              file=sys.stderr)
+        return 1
+
+    print(json.dumps(entry, indent=2))
+    if not args.merge or args.dry_run:
+        return 0
+
+    with open(args.rules, encoding="utf-8") as handle:
+        document = json.load(handle)
+    merged = merge_rule(document, entry)
+    with open(args.rules, "w", encoding="utf-8") as handle:
+        json.dump(merged, handle, indent=2)
+        handle.write("\n")
+    print(f"gen-menu-rule: wrote {args.rules} at revision {merged['revision']}; "
+          f"re-sign it before committing (scripts/sign_sweetloader_rules.py --key <private.pem>)",
+          file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1504,6 +1504,7 @@ public class MainActivity extends BaseActivity implements CaramelLauncherHost.Ac
                 versionManager.importGameFile(file, new VersionManager.VersionCallback() {
                     @Override
                     public void onSuccess(String versionId) {
+                        discardImportCopy(file);
                         runOnUiThread(() -> {
                             mutateState(s -> {
                                 s.setBusyMessage("");
@@ -1516,6 +1517,7 @@ public class MainActivity extends BaseActivity implements CaramelLauncherHost.Ac
 
                     @Override
                     public void onError(String error) {
+                        discardImportCopy(file);
                         runOnUiThread(() -> {
                             mutateState(s -> {
                                 s.setBusyMessage("");
@@ -1535,6 +1537,7 @@ public class MainActivity extends BaseActivity implements CaramelLauncherHost.Ac
                 });
             } catch (Throwable t) {
                 AppLog.warnOnce(TAG, "instance-import", "Copying the picked package failed", t);
+                discardImportCopy(copied);
                 runOnUiThread(() -> {
                     mutateState(s -> {
                         s.setBusyMessage("");
@@ -1545,6 +1548,18 @@ public class MainActivity extends BaseActivity implements CaramelLauncherHost.Ac
                 });
             }
         });
+    }
+
+    /**
+     * Removes the cache copy the picker stage made.
+     *
+     * <p>The copy exists only because the importer takes a {@link File}; a 500 MB package left in
+     * {@code cache/instance-import/} was never deleted, so every import leaked its own size. Called
+     * from the importer's callbacks (both outcomes) and from the copy's own failure path.
+     */
+    private static void discardImportCopy(@Nullable File file) {
+        if (file == null || !file.exists()) return;
+        if (!file.delete()) file.deleteOnExit();
     }
 
     /** The picked document's display name, or null when the provider does not report one. */

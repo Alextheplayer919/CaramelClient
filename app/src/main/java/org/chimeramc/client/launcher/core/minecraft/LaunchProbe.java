@@ -33,6 +33,14 @@ public final class LaunchProbe {
          */
         boolean installedPackageUnreadable();
 
+        /**
+         * Whether this instance is the device-installed Minecraft package.
+         *
+         * <p>False for an imported instance, which carries its own files and therefore does not
+         * need the Play Store package to be present.
+         */
+        boolean installedPackage();
+
         /** Whether the APK ships no ABI this process can load. */
         boolean abiIncompatible();
 
@@ -80,6 +88,7 @@ public final class LaunchProbe {
         // without a fallback that would hide it.
         facts.gameFilesPresent(read(source::gameFilesPresent, false));
         facts.installedPackageUnreadable(read(source::installedPackageUnreadable, false));
+        facts.installedPackage(read(source::installedPackage, false));
         facts.abiIncompatible(read(source::abiIncompatible, false));
         facts.extractionStale(read(source::extractionStale, false));
         facts.signatureRulesCoverBuild(read(source::signatureRulesCoverBuild, true));
