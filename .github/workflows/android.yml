@@ -202,6 +202,7 @@ jobs:
         run: |
           python3 -m pip install --quiet numpy
           python3 tools/tests/gen_rules_test.py
+          python3 tools/tests/gen_menu_rule_test.py
           python3 tools/tests/verify_binary_test.py
           python3 scripts/tests/compute_checksums_test.py
           python3 scripts/tests/release_notes_test.py
