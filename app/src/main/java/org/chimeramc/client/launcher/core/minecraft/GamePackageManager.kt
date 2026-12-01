@@ -127,9 +127,10 @@ class GamePackageManager private constructor(
         report("GamePackageManager init finished")
     }
 
-    private fun detectGamePackage(): String? {
-        return knownPackages.firstOrNull { isPackageInstalled(it) }
-    }
+    private fun detectGamePackage(): String? =
+        // An imported instance carries its own APK(s); requiring the Play Store package refused it.
+        if (version != null && !version.isInstalled) context.packageName
+        else knownPackages.firstOrNull { isPackageInstalled(it) }
 
     private fun isPackageInstalled(packageName: String): Boolean {
         return try {
@@ -173,7 +174,7 @@ class GamePackageManager private constructor(
         return if (shipped.isEmpty()) {
             // No ABI information at all: let the load attempt speak rather than blocking.
             AbiCompatibility.OK
-        } else if (AbiBitness.hasLoadableAbi(shipped, processIs64Bit())) {
+        } else if (AbiBitness.hasLoadableAbi(shipped, is64BitProcess())) {
             AbiCompatibility.OK
         } else {
             AbiCompatibility.INCOMPATIBLE
@@ -217,7 +218,7 @@ class GamePackageManager private constructor(
         }
     }
 
-    private fun processIs64Bit(): Boolean = try {
+    private fun is64BitProcess(): Boolean = try {
         android.os.Process.is64Bit()
     } catch (_: Throwable) {
         // is64Bit is API 23+. Falling back to the primary ABI is accurate enough for a
@@ -234,7 +235,7 @@ class GamePackageManager private constructor(
         // Prefer an ABI this process can actually load. The version's label is only a hint
         // about what was extracted last, so a dual-ABI APK must be allowed to serve a
         // 64-bit process even if the label previously settled on the 32-bit half.
-        return AbiBitness.selectLaunchAbi(shipped, processIs64Bit())
+        return AbiBitness.selectLaunchAbi(shipped, is64BitProcess())
     }
 
     private fun extractLibraries() {
@@ -610,10 +611,9 @@ class GamePackageManager private constructor(
             mirrorLogcat('W', "APK file does not exist: $apkPath")
             return
         }
-        if (!apkPath.contains("arm") && !apkPath.contains("x86") && !apkPath.contains("base.apk")) {
-            return
-        }
-
+        // No name filter: a split's file name does not reliably say whether it carries native code
+        // (split_config.*, split_install_pack, base-master). The entry scan below is the authority,
+        // and a name filter skipped every split whose name lacked "arm"/"x86"/"base.apk".
         try {
             // G3: extract every `.so` the package ships for this ABI, not only the ones the
             // launcher names. A Bedrock package can carry extra multi-.so deps (codecs, fmod
@@ -755,7 +755,7 @@ class GamePackageManager private constructor(
     }
 
     private fun verifyLibraryAbi(dir: File) {
-        val processIs64Bit = Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()
+        val processIs64Bit = is64BitProcess()
         val libs = getCacheRequiredLibs().plus(systemLoadedLibs)
         for (name in libs) {
             val file = File(dir, name)
@@ -962,7 +962,7 @@ class GamePackageManager private constructor(
         return if (libFile.exists() && libFile.length() > 0) {
             // G3: refuse a library whose ELF architecture cannot load in this process before
             // dlopen; the raw error names neither the file nor the mismatch.
-            val processIs64Bit = Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()
+            val processIs64Bit = is64BitProcess()
             val abiMismatch = ElfHeaderValidator.describeMismatch(libFile, processIs64Bit)
             if (abiMismatch != null) {
                 mirrorLogcat('E', "Refusing to load $fileName from ${libFile.absolutePath}: $abiMismatch")
@@ -996,7 +996,7 @@ class GamePackageManager private constructor(
         progressEnd: Int = 74,
         excludeReasons: Map<String, String> = emptyMap()
     ): List<LibraryLoadResult> {
-        val deviceSupports64Bit = Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()
+        val deviceSupports64Bit = is64BitProcess()
         // DT_NEEDED binds to whichever copy is loaded, so the build's own PlayFab/MAE open first.
         val allLibs = NativeLibraryVersionGate.loadOrder(version?.versionCode).toTypedArray()
         // The plan (which libraries load, which are skipped and why, and the progress arithmetic)

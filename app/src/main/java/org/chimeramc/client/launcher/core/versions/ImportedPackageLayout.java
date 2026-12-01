@@ -68,7 +68,8 @@ public final class ImportedPackageLayout {
         if (file == null || !file.isFile()) return Kind.UNKNOWN;
         String name = file.getName().toLowerCase(java.util.Locale.ROOT);
         if (name.endsWith(".apk")) return Kind.APK;
-        if (name.endsWith(".xapk") || name.endsWith(".zip") || name.endsWith(".apks")) {
+        if (name.endsWith(".xapk") || name.endsWith(".zip") || name.endsWith(".apks")
+                || name.endsWith(".apkm")) {
             return hasZipSignature(file) ? Kind.ARCHIVE : Kind.UNKNOWN;
         }
         return hasZipSignature(file) ? Kind.ARCHIVE : Kind.UNKNOWN;
@@ -106,9 +107,14 @@ public final class ImportedPackageLayout {
      * Moves every APK, OBB and manifest found under {@code root} into {@code apk/}, {@code obb/}
      * and {@code root/manifest.json}.
      *
-     * <p>The largest APK becomes {@code base.apk} because that is the one the launcher boots; the
-     * others keep their names so a split is still recognisable. An already-correct layout is left
-     * alone, so this is safe to run twice.
+     * <p>The base APK keeps its role as {@code base.apk} because that is the one the launcher boots;
+     * the others keep their names so a split is still recognisable. An already-correct layout is
+     * left alone, so this is safe to run twice.
+     *
+     * <p>The base is chosen by name, not size. In a split bundle the native-library split
+     * ({@code split_config.arm64_v8a.apk}) is routinely larger than the thin {@code base.apk}, so
+     * "the biggest file" is a split — and promoting a split to {@code base.apk} left the installer
+     * launching an APK with no application code.
      */
     public static Result normalise(File root) throws IOException {
         Result result = new Result();
@@ -130,10 +136,17 @@ public final class ImportedPackageLayout {
         if (!apks.isEmpty()) ensureDir(apkDir);
         if (!obbs.isEmpty()) ensureDir(obbDir);
 
-        File base = largest(apks);
+        File base = chooseBase(apks);
         for (File apk : apks) {
             String targetName = apk.equals(base) ? BASE_APK : apk.getName();
-            move(apk, new File(apkDir, targetName));
+            File target = new File(apkDir, targetName);
+            // A second APK named base.apk (an .apkm can carry base.apk and base-master.apk) must not
+            // overwrite the one that was chosen as the base.
+            if (target.exists() && !target.equals(apk)) {
+                targetName = uniqueName(apkDir, apk.getName());
+                target = new File(apkDir, targetName);
+            }
+            move(apk, target);
         }
         for (File obb : obbs) {
             move(obb, new File(obbDir, obb.getName()));
@@ -169,12 +182,50 @@ public final class ImportedPackageLayout {
         }
     }
 
-    private static File largest(List<File> files) {
+    /**
+     * The APK the package manager installs as the base.
+     *
+     * <p>The name is the authority; size only breaks a tie between equally plausible candidates.
+     * Rank 0 is a literal base name, 4 is anything that looks like a split.
+     */
+    static File chooseBase(List<File> files) {
         File best = null;
+        int bestRank = Integer.MAX_VALUE;
         for (File file : files) {
-            if (best == null || file.length() > best.length()) best = file;
+            int rank = baseRank(file.getName());
+            if (rank < bestRank || (rank == bestRank && best != null
+                    && file.length() > best.length())) {
+                bestRank = rank;
+                best = file;
+            }
         }
         return best;
+    }
+
+    static int baseRank(String name) {
+        String lower = name.toLowerCase(java.util.Locale.ROOT);
+        if (lower.equals("base.apk") || lower.equals("base-master.apk")
+                || lower.equals("com.mojang.minecraftpe.apk")) {
+            return 0;
+        }
+        if (lower.startsWith("com.mojang.minecraftpe") && !lower.contains("split")) return 1;
+        if (lower.contains("base")) return 2;
+        if (!lower.contains("split") && !lower.contains("config")) return 3;
+        return 4;
+    }
+
+    /** A name that does not collide with a file already in {@code dir}. */
+    private static String uniqueName(File dir, String name) {
+        String candidate = name;
+        int counter = 1;
+        while (new File(dir, candidate).exists()) {
+            int dot = name.lastIndexOf('.');
+            String stem = dot > 0 ? name.substring(0, dot) : name;
+            String suffix = dot > 0 ? name.substring(dot) : "";
+            candidate = stem + "-" + counter + suffix;
+            counter++;
+        }
+        return candidate;
     }
 
     private static void ensureDir(File dir) throws IOException {

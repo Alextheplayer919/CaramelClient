@@ -70,6 +70,14 @@ public final class LaunchReadiness {
          * out of it. See {@link State#PLAY_STORE_PACKAGE}.
          */
         public boolean installedPackageUnreadable;
+        /**
+         * Whether this instance <em>is</em> the device-installed Minecraft package.
+         *
+         * <p>An imported instance carries its own game files, so it does not need the Play Store
+         * package on the device. Gating {@link State#GAME_NOT_INSTALLED} on this is what stopped a
+         * perfectly complete import being refused on a device that never had Minecraft installed.
+         */
+        public boolean installedPackage;
         public boolean abiIncompatible;
         public boolean extractionStale;
         public boolean signatureRulesCoverBuild = true;
@@ -85,6 +93,7 @@ public final class LaunchReadiness {
         public Facts versionSelected(boolean v) { versionSelected = v; return this; }
         public Facts gameFilesPresent(boolean v) { gameFilesPresent = v; return this; }
         public Facts installedPackageUnreadable(boolean v) { installedPackageUnreadable = v; return this; }
+        public Facts installedPackage(boolean v) { installedPackage = v; return this; }
         public Facts abiIncompatible(boolean v) { abiIncompatible = v; return this; }
         public Facts extractionStale(boolean v) { extractionStale = v; return this; }
         public Facts signatureRulesCoverBuild(boolean v) { signatureRulesCoverBuild = v; return this; }
@@ -113,7 +122,7 @@ public final class LaunchReadiness {
             return facts.signatureRulesNewerBuild
                     ? State.GAME_NEWER_THAN_RULES : State.SIGNATURE_RULES_MISSING;
         }
-        if (!facts.minecraftInstalled) return State.GAME_NOT_INSTALLED;
+        if (facts.installedPackage && !facts.minecraftInstalled) return State.GAME_NOT_INSTALLED;
         if (facts.signInRequired && !facts.signedIn) return State.SIGN_IN_REQUIRED;
         return State.READY;
     }

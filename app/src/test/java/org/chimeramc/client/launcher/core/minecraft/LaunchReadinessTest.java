@@ -15,6 +15,7 @@ public class LaunchReadinessTest {
         return new LaunchReadiness.Facts()
                 .versionSelected(true)
                 .gameFilesPresent(true)
+                .installedPackage(true)
                 .abiIncompatible(false)
                 .extractionStale(false)
                 .signatureRulesCoverBuild(true)
@@ -62,6 +63,17 @@ public class LaunchReadinessTest {
                 LaunchReadiness.evaluate(allGood().minecraftInstalled(false)));
         assertEquals(LaunchReadiness.State.SIGN_IN_REQUIRED,
                 LaunchReadiness.evaluate(allGood().signInRequired(true).signedIn(false)));
+    }
+
+    @Test
+    public void anImportedInstanceDoesNotNeedThePlayStorePackage() {
+        // The import carries the game; a device that never installed Minecraft from the store can
+        // still launch it. Only the installed-package instance is gated on the package existing.
+        LaunchReadiness.Facts facts = allGood()
+                .installedPackage(false)
+                .minecraftInstalled(false);
+        assertEquals(LaunchReadiness.State.READY, LaunchReadiness.evaluate(facts));
+        assertFalse(LaunchReadiness.blocksLaunch(LaunchReadiness.evaluate(facts)));
     }
 
     @Test
