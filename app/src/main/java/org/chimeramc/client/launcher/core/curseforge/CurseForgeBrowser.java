@@ -114,6 +114,21 @@ public final class CurseForgeBrowser {
         return files.get(0);
     }
 
+    /**
+     * The file name to write under the download directory.
+     *
+     * <p>Only the final path segment is kept. A {@code fileName} from the API (or a proxy in
+     * front of it) carrying {@code ../} would otherwise place the download anywhere the app can
+     * write, so anything that is not a plain name falls back to a generated one.
+     */
+    static String safeFileName(String fileName, long id) {
+        String fallback = "curseforge_" + id + ".zip";
+        if (fileName == null || fileName.isEmpty()) return fallback;
+        String base = new File(fileName.replace('\\', '/')).getName();
+        if (base.isEmpty() || ".".equals(base) || "..".equals(base)) return fallback;
+        return base;
+    }
+
     /** Downloads [item]'s file into the cache and hands the file to [listener]. */
     public static void download(Context context, CaramelCurseForgeItem item, DownloadListener listener) {
         if (item == null || !item.getDownloadable()) {
@@ -121,8 +136,7 @@ public final class CurseForgeBrowser {
             return;
         }
         Context app = context.getApplicationContext();
-        String name = item.getFileName() == null || item.getFileName().isEmpty()
-                ? "curseforge_" + item.getId() + ".zip" : item.getFileName();
+        String name = safeFileName(item.getFileName(), item.getId());
         File target = new File(new File(app.getCacheDir(), "curseforge"), name);
         OkHttpClient client = new OkHttpClient.Builder()
                 .connectTimeout(30, TimeUnit.SECONDS)

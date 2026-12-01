@@ -306,13 +306,15 @@ public final class BerryApi {
      *
      * <p>{qualityParticles, qualityEntityDistance, qualityAnimationDistance, qualityEntityCulling,
      * qualityLighting, qualityRenderDistance, thermal, thermallyLimited, platform, ceilingBits,
-     * renderDistanceChunks, maxParticles, entityDistanceBits, animationDistanceBits}. The three
-     * floats cross as their bit patterns.
+     * renderDistanceChunks, maxParticles, entityDistanceBits, animationDistanceBits,
+     * cullFarEntities, lightingUpdatesPerTick, targetFps}. Every float (the six quality knobs,
+     * ceiling, entity and animation distance) crosses as its raw bit pattern, so decode those with
+     * {@link Float#intBitsToFloat(int)} rather than using them as counts.
      */
     public static long[] governorStatus() {
         try {
             long[] v = nativeGovernorStatus();
-            return v != null && v.length == 14 ? v : null;
+            return v != null && v.length == 17 ? v : null;
         } catch (UnsatisfiedLinkError e) {
             return null;
         }
