@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Host tests for ``tools/gen-menu-rule`` — the pure logic and the pending entries.
+"""Host tests for ``tools/gen-menu-rule`` — the pure logic and the shipped entries.
 
 Deriving an entry needs a real 340 MB `libminecraftpe.so`, so that half is exercised by hand
 against downloaded libraries. What is pinned here is everything a wrong edit would silently break:
 the version ordering, the idempotent replace, the revision bump, the mask decisions, the "refuse an
-incomplete entry" guard, and the shape of `resources/sweetloader/pending/menu-rules.json`.
+incomplete entry" guard, and the shape of the entries already shipped in
+`resources/sweetloader/sweetloader_signature_rules_source.json`.
 
 Run:  python3 tools/tests/gen_menu_rule_test.py
 Exit code 0 on success, 1 on any failure.
@@ -18,8 +19,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOL = os.path.join(os.path.dirname(HERE), "gen-menu-rule")
-PENDING = os.path.join(os.path.dirname(os.path.dirname(HERE)),
-                       "resources", "sweetloader", "pending", "menu-rules.json")
+SHIPPED = os.path.join(os.path.dirname(os.path.dirname(HERE)),
+                       "resources", "sweetloader", "sweetloader_signature_rules_source.json")
 
 FAILURES = []
 
@@ -93,12 +94,15 @@ def test_instruction_mask(m):
     check("mov keeps every byte", mask == ["FD", "03", "00", "91"])
 
 
-def test_pending_entries(m):
-    with open(PENDING, encoding="utf-8") as handle:
+def test_shipped_derived_entries(m):
+    # Every entry at or above 1.26.60 came out of tools/gen-menu-rule, so it must still look like
+    # one: a pinned menu index, the render slot, whole instructions, and no all-wildcard pattern.
+    with open(SHIPPED, encoding="utf-8") as handle:
         doc = json.load(handle)
-    entries = doc.get("entries") or []
-    check("pending rules file carries entries", len(entries) >= 1)
-    for entry in entries:
+    rules = doc.get("rules") or []
+    derived = [r for r in rules if m.version_key(r.get("min", "0")) >= m.version_key("1.26.60.04")]
+    check("the 1.26.60+ entries are shipped", len(derived) >= 2)
+    for entry in derived:
         label = "%s-%s" % (entry.get("min"), entry.get("max"))
         check("%s has derived content" % label, m.has_derived_content(entry))
         check("%s pins a menu index" % label,
@@ -111,8 +115,8 @@ def test_pending_entries(m):
             check("%s %s spells every byte as two hex digits" % (label, key),
                   all(t == "??" or (len(t) == 2 and all(c in "0123456789ABCDEF" for c in t))
                       for t in tokens))
-    covered = {(e.get("min"), e.get("max")) for e in entries}
-    check("no duplicate ranges", len(covered) == len(entries))
+    covered = {(r.get("min"), r.get("max")) for r in rules}
+    check("no duplicate ranges", len(covered) == len(rules))
 
 
 def main():
@@ -125,8 +129,8 @@ def main():
     test_has_derived_content(m)
     print("instruction_mask")
     test_instruction_mask(m)
-    print("pending entries")
-    test_pending_entries(m)
+    print("shipped derived entries")
+    test_shipped_derived_entries(m)
     if FAILURES:
         print("\n%d failure(s)" % len(FAILURES))
         return 1

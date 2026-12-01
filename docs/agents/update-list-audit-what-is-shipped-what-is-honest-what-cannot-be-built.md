@@ -79,7 +79,8 @@ So BerryAPI needs, in order:
   (`sigpack.h`) resolve hooks and struct layouts by build fingerprint; without a pack for the active
   `libminecraftpe.so` build, the hooks do not arm and the world/entity callbacks have nothing to
   read through. The launcher ships the pack side (`resources/sweetloader/sweetloader_signature_rules_source.json`,
-  revision 7, 1.26.33.x … 1.26.50.x); a build outside those ranges arms nothing.
+  revision 9, 1.26.33.x … 1.26.62.01, with 1.26.60.04 and 1.26.62.01 added on 2026-12-01); a
+  build outside those ranges arms nothing.
 - **`BERRY_InjectWithConfig` with `enable_client = 1` and the local player id.** `BERRY_Inject()`
   uses `DefaultConfigC()`, which already sets `enable_client`/`enable_render`/`auto_attach_modules`
   to 1, so the bundled client is built; `local_player_id` stays 0 (unknown) until a seam resolves
