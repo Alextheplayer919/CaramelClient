@@ -23,7 +23,7 @@ is a red build rather than a silently stale page.
 
 ## Covered builds
 
-The table is generated from `sweetloader_signature_rules_source.json` (revision 7 at the time of
+The table is generated from `sweetloader_signature_rules_source.json` (revision 9 at the time of
 writing). "Hooks" is the set of native seams the range resolves for; an unresolved seam disables
 only the features that need it.
 
@@ -45,15 +45,22 @@ only the features that need it.
 | 1.26.50.24 - 1.26.50.24 | per-build signatures |
 | 1.26.50.25 - 1.26.50.25 | per-build signatures |
 | 1.26.50.26 - 1.26.50.99 | 1.26.50 signatures |
+| 1.26.60.04 - 1.26.60.04 | per-build signatures, menu slot 150 (derived 2026-12-01) |
+| 1.26.62.01 - 1.26.62.01 | per-build signatures, menu slot 150 (derived 2026-12-01) |
 <!-- END GENERATED: sweetloader-compatibility -->
 
 ## Adding a build
 
-1. Derive the patterns with `tools/verify_binary.py` against the new `libminecraftpe.so`.
-2. Add a rule to `sweetloader_signature_rules_source.json`, widen an existing range when the patterns
-   are unchanged, and bump `revision`.
-3. Re-sign the file (`scripts/sign_sweetloader_rules.py`).
-4. Update the generated table above; the test will fail until it matches.
+1. Derive the entry with `tools/gen-menu-rule --apk <path> --version <build>`. It finds the menu and
+   HUD functions by RTTI name and the menu slot through the `"pause_screen"` thunk, and refuses a
+   pattern that does not match exactly one site. Widen an existing range only when the patterns are
+   unchanged; a build with a different library (different file size) needs its own entry.
+2. Merge it: `tools/gen-menu-rule --apk <path> --version <build> --merge`. That replaces an entry
+   with the same range and bumps `revision`.
+3. Re-sign the file (`scripts/sign_sweetloader_rules.py --key <private.pem>`; see
+   `sweetloader-rule-signing.md` for where the key lives).
+4. Update the generated table above and `PreloaderRulesTest`'s ceiling; the tests fail until both
+   match.
 
 ## Known limitations
 

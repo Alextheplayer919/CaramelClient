@@ -357,8 +357,9 @@ library"), and then whether the game's "Connecting…" dialog clears.
   `isFinishing() && mOperationId != 0` and `finishOperation` zeroes `mOperationId`, so the second
   `finish()` cannot happen. The process-death half (a redirect URI dropped when `savedInstanceState`
   is non-null) was real and is fixed.
-- **"Mod Menu version loop"** — half right. The shipped rule set stops at `1.26.50.99`, so the
-  byte-pattern hooks cannot install and `InGameMenuController.show()` prints
+- **"Mod Menu version loop"** — half right. The shipped rule set stopped at `1.26.50.99` (it now
+  also covers `1.26.60.04` and `1.26.62.01`, see `sweetloader-signature-rules.md`), so on a build it
+  did not cover the byte-pattern hooks could not install and `InGameMenuController.show()` printed
   `mod_menu_not_live_body`. But the *frame boundary* the menu draws from needs no rule at all, and
   it was installed after the gate's early return; section 9.1 fixes that.
 

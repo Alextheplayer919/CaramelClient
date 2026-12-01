@@ -318,17 +318,22 @@ public class PreloaderRulesTest {
     }
 
     @Test
-    public void theShippedRulesStopAtOneTwoSixFiftyNinetyNine() throws java.io.IOException {
-        // Pins the shipped ceiling so the gap is a tested fact, not an assumption. Every Bedrock
-        // build above 1.26.50.99 is uncovered: the launcher says "newer than the rules" and the
-        // byte-pattern hooks stay off (RTTI-slot seams still work). Closing the gap needs a new
-        // rule derived from the real libminecraftpe.so and a re-sign with the private key, neither
-        // of which can be produced in this repo - see docs/agents/sweetloader-signature-rules.md.
+    public void theShippedRulesCoverOneTwoSixSixtyAndStopThere() throws java.io.IOException {
+        // Pins the shipped ceiling so the gap is a tested fact, not an assumption. 1.26.60.04 and
+        // 1.26.62.01 carry rules derived from their own libminecraftpe.so (tools/gen-menu-rule);
+        // every other build in the 1.26.51..1.26.62 band is uncovered, so the launcher says "newer
+        // than the rules" and the byte-pattern hooks stay off (the RTTI-slot seams still work).
+        // 1.26.60.28 is a different library from 1.26.60.04, so no range may span the two.
         String content = new String(java.nio.file.Files.readAllBytes(realRulesPath()),
                 java.nio.charset.StandardCharsets.UTF_8);
-        assertEquals("1.26.50.99", PreloaderRules.highestCoveredVersion(content));
-        assertTrue(PreloaderRules.newerThanRules(content, "1.26.60.28"));
+        assertEquals("1.26.62.01", PreloaderRules.highestCoveredVersion(content));
+        assertTrue(PreloaderRules.coversVersion(content, "1.26.60.04"));
+        assertTrue(PreloaderRules.coversVersion(content, "1.26.62.01"));
         assertFalse(PreloaderRules.coversVersion(content, "1.26.60.28"));
+        // 1.26.60.28 sits below the ceiling, so it is a gap (uncovered) rather than "newer than the
+        // rules"; only a build above 1.26.62.01 gets the newer-than copy.
+        assertFalse(PreloaderRules.newerThanRules(content, "1.26.60.28"));
+        assertTrue(PreloaderRules.newerThanRules(content, "1.26.63"));
         assertFalse(PreloaderRules.coversVersion(content, "1.26.52"));
     }
 

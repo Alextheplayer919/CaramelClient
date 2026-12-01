@@ -33,12 +33,36 @@ Always sign the file, never a re-encoded copy.
 
 ## Signing
 
-The private key is **not** in this repository. Keep it in the release environment.
+The private key is **not** in this repository and must never be committed: whoever holds it can
+sign a rule file that patches any address in every user's game, which is exactly what this scheme
+exists to prevent.
+
+| Key | Where |
+| --- | --- |
+| Private (`sweetloader-rules-signing-key.pem`, RSA-3072, mode 600) | the release environment only |
+| Public (`resources/sweetloader/sweetloader_rules_public_key.pem`) | the repository, bundled in the APK |
 
 ```bash
-python3 scripts/sign_sweetloader_rules.py --key /path/to/sweetloader_rules_signing_key.pem
+python3 scripts/sign_sweetloader_rules.py --key /path/to/sweetloader-rules-signing-key.pem
 python3 scripts/sign_sweetloader_rules.py --verify      # checks the shipped pair
 ```
+
+`openssl pkey -in <private.pem> -pubout -outform DER | sha256sum` is the key's fingerprint; it must
+match the public key in the repository or the client will refuse everything signed with it.
+
+### Rotation (2026-12-01)
+
+The key pair in use before this date had no private half anywhere in the project, so the rules could
+not be re-signed and 1.26.60+ stayed uncovered. A fresh RSA-3072 pair replaced it:
+
+* fingerprint `e5aa3bd6 296e9007 5e5b9236 d8600482 489e9d45 4d08b226 d4423d75 8b2b3800`
+  (SHA-256 of the SPKI DER);
+* the private half lives outside the repository, in the release environment, and is backed up
+  there — losing it means the next rotation, and a rotation means every already-installed build
+  keeps using its bundled rules until it updates the app, because the trust anchor is the public
+  key compiled into the APK.
+
+Sign the rule file and the signature together, from the same bytes, and commit both.
 
 The signer writes `resources/sweetloader/sweetloader_signature_rules_source.json.sig` beside the rule
 file. Commit the updated rule file **and** its signature together; a signature made before the last
