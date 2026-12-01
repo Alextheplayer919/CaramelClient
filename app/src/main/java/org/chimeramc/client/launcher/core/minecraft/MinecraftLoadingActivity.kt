@@ -552,7 +552,15 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
 
     private fun openDiscordInvite() {
         try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.discord_join_url))))
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.discord_join_url)))
+            // The XAL SDK declares a non-exported VIEW handler in this app's manifest, so an
+            // implicit intent can resolve back into our own process instead of a browser. Name an
+            // external handler explicitly; that is also what current Android requires.
+            val external = packageManager.queryIntentActivities(intent, 0)
+                .firstOrNull { it.activityInfo.packageName != packageName }
+                ?: error("no external activity handles the Discord invite")
+            intent.setClassName(external.activityInfo.packageName, external.activityInfo.name)
+            startActivity(intent)
         } catch (throwable: Throwable) {
             CaramelNoticeBus.post(this, getString(R.string.discord_join_failed), false)
             AppLog.warnOnce(
